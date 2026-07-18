@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 2: Concurrency I: Threading &amp; Multiprocessing &mdash; Python Expert</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Expert</a></p>
+  <h1>Lesson 2: Concurrency I: Threading &amp; Multiprocessing</h1>
+  <p class="subtitle">Why "just add threads" doesn't speed up everything in Python, what the GIL actually is, and how to pick between threads, processes, and plain sequential code.</p>
+
+  <h2>The Global Interpreter Lock</h2>
+  <p>CPython (the standard Python implementation) has a <strong>Global Interpreter Lock</strong>, or GIL: a single lock that ensures only one thread executes Python bytecode at a time, no matter how many CPU cores your machine has. This surprises people coming from languages where threads give you real parallelism. In CPython, they don't &mdash; not for pure Python computation.</p>
+  <p>The GIL exists because CPython's memory management (reference counting for garbage collection) isn't thread-safe by default, and the GIL was the simplest fix when CPython was designed. It has real costs, but it also makes single-threaded code fast and makes writing C extensions much simpler &mdash; which is a big part of why it has stuck around so long.</p>
+
+  <h2>Why threads still help &mdash; for I/O</h2>
+  <p>The GIL is released whenever a thread is waiting on something outside the Python interpreter: reading a file, waiting for a network response, sleeping, querying a database. During that wait, other threads are free to run. This is the key distinction of the whole lesson:</p>
+  <ul>
+    <li><strong>I/O-bound work</strong> (network requests, file/disk access, waiting on a database, waiting on user input) &mdash; threads help a lot, because most of the "work" is waiting, and the GIL is released during waits.</li>
+    <li><strong>CPU-bound work</strong> (crunching numbers, image processing, parsing huge files in pure Python) &mdash; threads don't help, because the GIL keeps only one thread running Python bytecode at a time. Adding threads to CPU-bound code can even make it slightly slower due to context-switching overhead.</li>
+  </ul>
+
+  <h2><code>threading.Thread</code></h2>
+  <p>The low-level API creates and starts a thread directly:</p>
+  <pre><code>import threading
+import time
+
+def download(name, seconds):
+    print(f"Starting {name}")
+    time.sleep(seconds)  # stands in for network I/O
+    print(f"Finished {name}")
+
+threads = []
+for name, seconds in [("file1", 1), ("file2", 1), ("file3", 1)]:
+    t = threading.Thread(target=download, args=(name, seconds))
+    threads.append(t)
+    t.start()
+
+for t in threads:
+    t.join()  # wait for every thread to finish before continuing</code></pre>
+  <p><code>t.start()</code> kicks the thread off; <code>t.join()</code> blocks the main thread until that thread finishes. Forgetting to <code>join()</code> is a classic bug &mdash; your program can exit (or move on) before background threads finish their work.</p>
+
+  <h2><code>ThreadPoolExecutor</code>: the higher-level tool</h2>
+  <p>Managing a list of raw <code>Thread</code> objects gets tedious fast. <code>concurrent.futures.ThreadPoolExecutor</code> manages a pool of worker threads for you and gives you back <strong>futures</strong> &mdash; objects representing a result that will be available later.</p>
+  <pre><code>from concurrent.futures import ThreadPoolExecutor
+
+def download(name, seconds):
+    time.sleep(seconds)
+    return f"{name} done"
+
+with ThreadPoolExecutor(max_workers=5) as pool:
+    futures = [pool.submit(download, name, 1) for name in ("a", "b", "c")]
+    for future in futures:
+        print(future.result())  # blocks until that particular result is ready</code></pre>
+  <p>Even simpler when you're mapping the same function over many inputs, <code>executor.map</code> preserves input order in its results:</p>
+  <pre><code>with ThreadPoolExecutor(max_workers=5) as pool:
+    results = pool.map(lambda name: download(name, 1), ["a", "b", "c"])
+    print(list(results))</code></pre>
+  <p>The <code>with</code> block automatically waits for all submitted work to finish and cleans up the thread pool on exit &mdash; you rarely need to manage individual threads by hand once you're using an executor.</p>
+
+  <h2>When to reach for <code>multiprocessing</code> instead</h2>
+  <p>For genuinely CPU-bound work, threads won't parallelize across cores because of the GIL &mdash; you need separate <em>processes</em>, each with its own Python interpreter and its own GIL. That's what <code>multiprocessing</code> (and its higher-level cousin <code>concurrent.futures.ProcessPoolExecutor</code>) gives you.</p>
+  <pre><code>from concurrent.futures import ProcessPoolExecutor
+
+def cpu_heavy(n):
+    return sum(i * i for i in range(n))
+
+if __name__ == "__main__":  # required on Windows/macOS when spawning processes
+    with ProcessPoolExecutor() as pool:
+        results = list(pool.map(cpu_heavy, [10_000_000] * 4))
+        print(results)</code></pre>
+  <p>The <code>ProcessPoolExecutor</code> API mirrors <code>ThreadPoolExecutor</code> almost exactly &mdash; that symmetry is deliberate, so switching between them is usually a one-line change once you know which kind of work you're dealing with. Processes have real overhead though: starting a process is slower than starting a thread, and data passed between processes has to be pickled (serialized), so processes are the right tool for CPU-bound work with big chunks of computation per task, not lots of tiny tasks.</p>
+
+  <p>Quick decision guide for choosing among the three approaches:</p>
+  <ul>
+    <li><strong>I/O-bound, want simplicity</strong> &mdash; <code>ThreadPoolExecutor</code>.</li>
+    <li><strong>CPU-bound</strong> &mdash; <code>ProcessPoolExecutor</code> or <code>multiprocessing</code>.</li>
+    <li><strong>I/O-bound, want maximum throughput / thousands of concurrent tasks</strong> &mdash; <code>asyncio</code> (next lesson) usually beats threads because it avoids per-thread memory and OS scheduling overhead.</li>
+  </ul>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-expert" data-lesson="lesson-2">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Sequential vs. threaded "downloader"</h2>
+    <p>You'll simulate downloading several files (using <code>time.sleep()</code> to stand in for real network latency, so the project runs anywhere with no network needed) and measure the wall-clock time difference between running the downloads sequentially and running them concurrently with a <code>ThreadPoolExecutor</code>.</p>
+    <p>Starter code &mdash; save as <code>downloader.py</code>:</p>
+    <pre><code>import time
+from concurrent.futures import ThreadPoolExecutor
+
+FILES = [
+    ("report.pdf", 1.0),
+    ("photo.jpg", 1.5),
+    ("dataset.csv", 0.8),
+    ("archive.zip", 1.2),
+    ("notes.txt", 0.5),
+]
+
+
+def download(name, seconds):
+    """Simulates downloading a file that takes `seconds` to transfer."""
+    print(f"  start {name} ({seconds}s)")
+    time.sleep(seconds)
+    print(f"  done  {name}")
+    return name
+
+
+def download_sequential(files):
+    # TODO: call download(name, seconds) once per file, one after another,
+    # and return a list of the results (in order)
+    pass
+
+
+def download_threaded(files, max_workers=5):
+    # TODO: use ThreadPoolExecutor(max_workers=max_workers) to run all
+    # downloads concurrently, and return a list of results (order doesn't
+    # matter for this part &mdash; executor.map is a good fit)
+    pass
+
+
+if __name__ == "__main__":
+    print("Sequential:")
+    start = time.perf_counter()
+    download_sequential(FILES)
+    sequential_time = time.perf_counter() - start
+    print(f"Sequential total: {sequential_time:.2f}s\n")
+
+    print("Threaded:")
+    start = time.perf_counter()
+    download_threaded(FILES)
+    threaded_time = time.perf_counter() - start
+    print(f"Threaded total: {threaded_time:.2f}s\n")
+
+    print(f"Speedup: {sequential_time / threaded_time:.1f}x")</code></pre>
+    <p>Fill in both <code>TODO</code>s and run <code>python downloader.py</code>. The sequential version's total time should be roughly the <em>sum</em> of all the individual delays; the threaded version's total time should be roughly the <em>longest single delay</em> (since they all overlap). Try changing <code>max_workers</code> to 1 and re-running the threaded version &mdash; what happens to the speedup, and why does that confirm what you learned about the GIL and I/O-bound work?</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>For <code>download_sequential</code>, a simple list comprehension calling <code>download(name, seconds)</code> for each <code>(name, seconds)</code> in <code>files</code> works fine. For <code>download_threaded</code>, use <code>with ThreadPoolExecutor(max_workers=max_workers) as pool:</code> and <code>pool.map(lambda f: download(*f), files)</code>, then wrap the result in <code>list(...)</code> so it actually executes inside the <code>with</code> block.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>With the delays given (1.0 + 1.5 + 0.8 + 1.2 + 0.5 = 5.0s total), sequential should print roughly <code>Sequential total: 5.00s</code>, while threaded (with 5 workers, all running at once) should print roughly <code>Threaded total: 1.50s</code> &mdash; bounded by the slowest single download, <code>photo.jpg</code>. That's a speedup of about 3.3x. Setting <code>max_workers=1</code> should make the threaded time collapse back to roughly the sequential time, since only one download can run at a time either way.</p>
+    </details>
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-expert" data-lesson="lesson-2">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-1-design-patterns.html">&larr; Previous: Design Patterns</a>
+    <a href="lesson-3-concurrency-asyncio.html">Next: Concurrency II: Asyncio &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

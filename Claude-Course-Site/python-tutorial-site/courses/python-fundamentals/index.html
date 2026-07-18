@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Fundamentals — Python Learning Hub</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <h1>Python Fundamentals</h1>
+  <p class="subtitle">A first course in Python. Eight short lessons that build on each other, each ending with a small hands-on coding project. No prior programming experience required.</p>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="course-progress-fill" style="width: 0%"></div>
+  </div>
+  <div class="progress-label" id="course-progress-label">0% complete</div>
+
+  <h2>Lessons</h2>
+  <ul class="lesson-list">
+    <li data-lesson="lesson-1">
+      <a href="lesson-1-basics-and-variables.html">1. Basics &amp; Variables</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-2">
+      <a href="lesson-2-control-flow.html">2. Control Flow</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-3">
+      <a href="lesson-3-functions-and-scope.html">3. Functions &amp; Scope</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-4">
+      <a href="lesson-4-core-data-structures.html">4. Core Data Structures</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-5">
+      <a href="lesson-5-strings-and-text.html">5. Strings &amp; Text Processing</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-6">
+      <a href="lesson-6-files-and-errors.html">6. Files &amp; Errors</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-7">
+      <a href="lesson-7-modules-and-stdlib.html">7. Modules &amp; the Standard Library</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-8">
+      <a href="lesson-8-capstone.html">8. Capstone: To-Do List CLI</a>
+      <span class="lesson-status"></span>
+    </li>
+  </ul>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>
+  renderNav('../../');
+
+  var lessonIds = ['lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lesson-7', 'lesson-8'];
+  var progress = getCourseProgress('python-fundamentals', lessonIds);
+  document.getElementById('course-progress-fill').style.width = progress.percent + '%';
+  document.getElementById('course-progress-label').textContent =
+    progress.percent + '% complete — ' +
+    progress.completedLessons + '/' + progress.totalLessons + ' lessons read, ' +
+    progress.completedProjects + '/' + progress.totalLessons + ' projects done';
+
+  document.querySelectorAll('.lesson-list li').forEach(function (li) {
+    var id = li.getAttribute('data-lesson');
+    var lessonDone = isComplete('python-fundamentals', id, 'lesson');
+    var projectDone = isComplete('python-fundamentals', id, 'project');
+    var span = li.querySelector('.lesson-status');
+    if (lessonDone && projectDone) {
+      span.textContent = '✓ Complete';
+      span.classList.add('done');
+    } else if (lessonDone) {
+      span.textContent = 'Lesson read';
+    } else {
+      span.textContent = 'Not started';
+    }
+  });
+</script>
+
+</body>
+</html>

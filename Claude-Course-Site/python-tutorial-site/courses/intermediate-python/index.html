@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intermediate Python — Python Learning Hub</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <h1>Intermediate Python</h1>
+  <p class="subtitle">Write Python like it's meant to be written. Eight lessons covering object-oriented programming, functional tools, iterators and generators, decorators, real data formats, testing, and packaging — each ending with a hands-on coding project. Complete <a href="../python-fundamentals/index.html">Python Fundamentals</a> first.</p>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="course-progress-fill" style="width: 0%"></div>
+  </div>
+  <div class="progress-label" id="course-progress-label">0% complete</div>
+
+  <h2>Lessons</h2>
+  <ul class="lesson-list">
+    <li data-lesson="lesson-1">
+      <a href="lesson-1-oop-basics.html">1. Object-Oriented Programming Basics</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-2">
+      <a href="lesson-2-oop-inheritance-and-dunders.html">2. Inheritance &amp; Dunder Methods</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-3">
+      <a href="lesson-3-comprehensions-and-functional.html">3. Comprehensions &amp; Functional Tools</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-4">
+      <a href="lesson-4-iterators-and-generators.html">4. Iterators &amp; Generators</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-5">
+      <a href="lesson-5-closures-and-decorators.html">5. Closures &amp; Decorators</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-6">
+      <a href="lesson-6-data-formats-and-pathlib.html">6. Data Formats &amp; pathlib</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-7">
+      <a href="lesson-7-testing-and-debugging.html">7. Testing &amp; Debugging</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-8">
+      <a href="lesson-8-packaging-and-capstone.html">8. Packaging &amp; Capstone</a>
+      <span class="lesson-status"></span>
+    </li>
+  </ul>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>
+  renderNav('../../');
+
+  var lessonIds = ['lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lesson-7', 'lesson-8'];
+  var progress = getCourseProgress('intermediate-python', lessonIds);
+  document.getElementById('course-progress-fill').style.width = progress.percent + '%';
+  document.getElementById('course-progress-label').textContent =
+    progress.percent + '% complete — ' +
+    progress.completedLessons + '/' + progress.totalLessons + ' lessons read, ' +
+    progress.completedProjects + '/' + progress.totalLessons + ' projects done';
+
+  document.querySelectorAll('.lesson-list li').forEach(function (li) {
+    var id = li.getAttribute('data-lesson');
+    var lessonDone = isComplete('intermediate-python', id, 'lesson');
+    var projectDone = isComplete('intermediate-python', id, 'project');
+    var span = li.querySelector('.lesson-status');
+    if (lessonDone && projectDone) {
+      span.textContent = '✓ Complete';
+      span.classList.add('done');
+    } else if (lessonDone) {
+      span.textContent = 'Lesson read';
+    } else {
+      span.textContent = 'Not started';
+    }
+  });
+</script>
+
+</body>
+</html>

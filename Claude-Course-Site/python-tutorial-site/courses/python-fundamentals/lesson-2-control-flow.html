@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 2: Control Flow &mdash; Python Fundamentals</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Fundamentals</a></p>
+  <h1>Lesson 2: Control Flow</h1>
+  <p class="subtitle">Programs that only run top-to-bottom aren't very useful. This lesson covers how to make decisions with <code>if</code> statements and repeat work with loops &mdash; the two tools that turn a list of instructions into real logic.</p>
+
+  <h2>Booleans and comparison operators</h2>
+  <p>A <strong>boolean</strong> is a value that's either <code>True</code> or <code>False</code>. You rarely type these directly &mdash; usually they come from a <strong>comparison</strong>:</p>
+  <pre><code>5 == 5    # True   equal to
+5 != 3    # True   not equal to
+5 &gt; 3     # True   greater than
+5 &lt; 3     # False  less than
+5 &gt;= 5    # True   greater than or equal to
+5 &lt;= 3    # False  less than or equal to</code></pre>
+  <p>Note the double equals <code>==</code> for comparison &mdash; a single <code>=</code> is assignment, and mixing them up is one of the most common beginner mistakes. You can also combine boolean expressions with <code>and</code>, <code>or</code>, and <code>not</code>:</p>
+  <pre><code>age = 25
+has_ticket = True
+
+age &gt;= 18 and has_ticket   # True -- both must be true
+age &lt; 13 or has_ticket     # True -- at least one is true
+not has_ticket              # False</code></pre>
+
+  <h2>if / elif / else</h2>
+  <p>An <code>if</code> statement runs a block of code only when a condition is <code>True</code>. Python uses <strong>indentation</strong> (whitespace at the start of a line) to mark which lines belong to the block &mdash; there are no curly braces like in some other languages, so consistent indentation isn't just style, it's required syntax.</p>
+  <pre><code>temperature = 85
+
+if temperature &gt; 90:
+    print("It's scorching.")
+elif temperature &gt; 70:
+    print("It's warm.")
+else:
+    print("It's cool.")</code></pre>
+  <p><code>elif</code> (short for "else if") lets you check additional conditions, and <code>else</code> catches everything that didn't match. Python checks each condition top to bottom and runs only the first block that matches &mdash; the rest are skipped, even if they'd also be true.</p>
+
+  <h2>while loops</h2>
+  <p>A <code>while</code> loop repeats a block of code as long as its condition stays <code>True</code>:</p>
+  <pre><code>count = 0
+while count &lt; 5:
+    print(count)
+    count = count + 1</code></pre>
+  <p>This prints <code>0 1 2 3 4</code>. The condition is checked <em>before</em> each pass through the loop. If you forget to update <code>count</code> inside the loop, the condition never becomes <code>False</code> and you get an <strong>infinite loop</strong> &mdash; a very common bug, and one you'll definitely hit at some point. <code>while</code> loops are the right tool when you don't know in advance how many times you'll need to repeat (e.g. "keep asking until the user enters valid input").</p>
+
+  <h2>for loops and range()</h2>
+  <p>A <code>for</code> loop iterates over a sequence of values, one at a time. The most common pattern is looping over numbers using the built-in <code>range()</code> function:</p>
+  <pre><code>for i in range(5):
+    print(i)          # prints 0, 1, 2, 3, 4
+
+for i in range(2, 6):
+    print(i)          # prints 2, 3, 4, 5 (stops before the end)
+
+for i in range(0, 10, 2):
+    print(i)          # prints 0, 2, 4, 6, 8 (step of 2)</code></pre>
+  <p><code>range(stop)</code> counts from <code>0</code> up to (but not including) <code>stop</code>. <code>range(start, stop)</code> lets you pick a starting point, and <code>range(start, stop, step)</code> lets you pick how much to increment by each time. <code>for</code> loops are the right tool when you know what you're iterating over, whether that's a range of numbers or (as you'll see in Lesson 4) items in a list.</p>
+
+  <h2>break and continue</h2>
+  <p>Two keywords let you change a loop's flow from the inside:</p>
+  <ul>
+    <li><code>break</code> exits the loop immediately, skipping any remaining iterations.</li>
+    <li><code>continue</code> skips the rest of the current iteration and jumps to the next one.</li>
+  </ul>
+  <pre><code>for i in range(10):
+    if i == 5:
+        break          # stop the loop entirely once i reaches 5
+    print(i)            # prints 0 1 2 3 4
+
+for i in range(10):
+    if i % 2 == 0:
+        continue        # skip even numbers
+    print(i)            # prints 1 3 5 7 9</code></pre>
+  <p>Both work in <code>while</code> loops too, using exactly the same rules.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-fundamentals" data-lesson="lesson-2">Mark lesson as read</button>
+  </div>
+
+  <div class="overview-box">
+    <h2>Overview check: trace the output</h2>
+    <p>Without running the code, write down exactly what each snippet prints.</p>
+    <pre><code>1)
+x = 4
+if x &gt; 5:
+    print("big")
+elif x &gt; 2:
+    print("medium")
+else:
+    print("small")
+
+2)
+total = 0
+for i in range(1, 5):
+    total += i
+print(total)
+
+3)
+n = 0
+while n &lt; 3:
+    if n == 1:
+        n += 1
+        continue
+    print(n)
+    n += 1</code></pre>
+    <details>
+      <summary>Hint 1</summary>
+      <p>For (2), <code>+=</code> means "add to and reassign" &mdash; <code>total += i</code> is shorthand for <code>total = total + i</code>. For (3), trace <code>n</code>'s value at the very top of each pass through the loop, and remember <code>continue</code> jumps straight back to the condition check.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Answers: 1) <code>"medium"</code> (4 is not &gt; 5, but is &gt; 2). 2) <code>10</code> (1+2+3+4). 3) prints <code>0</code> then <code>2</code> &mdash; when <code>n</code> is 1, <code>continue</code> skips the <code>print</code> but still increments <code>n</code> first.</p>
+    </details>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Number-guessing game</h2>
+    <p>Write a script, <code>guessing_game.py</code>, that picks a random number between 1 and 100, then repeatedly asks the user to guess it. After each guess, tell them whether to guess higher or lower. When they get it right, print how many attempts it took.</p>
+    <pre><code>import random
+
+# TODO: pick a random number between 1 and 100 (inclusive)
+#       hint: random.randint(a, b) returns a random int, inclusive on both ends
+secret = 0
+
+attempts = 0
+guessed_correctly = False
+
+# TODO: loop until guessed_correctly is True
+while not guessed_correctly:
+    guess_text = input("Guess a number between 1 and 100: ")
+    guess = int(guess_text)
+    attempts += 1
+
+    # TODO: compare guess to secret
+    #       if guess is too low, print "Too low!"
+    #       if guess is too high, print "Too high!"
+    #       if guess equals secret, print a success message and set
+    #         guessed_correctly = True
+
+print("You got it in " + str(attempts) + " attempts!")</code></pre>
+    <p>Once the basic version works, try adding a limit of 7 attempts, using <code>break</code> to end the game early with a "You lose, the number was ..." message if they run out.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>You need an <code>if</code>/<code>elif</code>/<code>else</code> chain inside the loop comparing <code>guess</code> to <code>secret</code>. Only the "correct" branch should set <code>guessed_correctly = True</code> &mdash; that's what lets the <code>while</code> loop exit naturally.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Structure inside the loop: <code>if guess &lt; secret: print("Too low!")</code>, <code>elif guess &gt; secret: print("Too high!")</code>, <code>else:</code> print success and set the flag. Example run with <code>secret = 42</code>: guesses of 50 ("Too high!"), 25 ("Too low!"), 42 ("You got it in 3 attempts!").</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-fundamentals" data-lesson="lesson-2">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-1-basics-and-variables.html">&larr; Prev: Basics &amp; Variables</a>
+    <a href="lesson-3-functions-and-scope.html">Next: Functions &amp; Scope &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

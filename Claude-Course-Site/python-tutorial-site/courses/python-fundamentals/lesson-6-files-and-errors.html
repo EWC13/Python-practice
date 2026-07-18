@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6: Files &amp; Errors &mdash; Python Fundamentals</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Fundamentals</a></p>
+  <h1>Lesson 6: Files &amp; Errors</h1>
+  <p class="subtitle">Everything you've written so far disappears the moment the program ends. This lesson covers saving data to disk with files, and handling the things that inevitably go wrong along the way.</p>
+
+  <h2>Opening and reading files</h2>
+  <p>Python's built-in <code>open()</code> function gives you a <strong>file object</strong> you can read from or write to. The safest and most common pattern uses a <code>with</code> block:</p>
+  <pre><code>with open("notes.txt", "r") as f:
+    contents = f.read()
+    print(contents)</code></pre>
+  <p>The second argument to <code>open()</code> is the <strong>mode</strong>:</p>
+  <ul>
+    <li><code>"r"</code> &mdash; read (the default; fails if the file doesn't exist)</li>
+    <li><code>"w"</code> &mdash; write, overwriting the entire file if it already exists</li>
+    <li><code>"a"</code> &mdash; append, adding to the end of the file without erasing what's there</li>
+  </ul>
+  <p>Besides <code>.read()</code> (the whole file as one string), you can read line by line, which is often more memory-friendly and convenient:</p>
+  <pre><code>with open("notes.txt", "r") as f:
+    for line in f:
+        print(line.strip())   # .strip() removes the trailing newline each line ends with</code></pre>
+
+  <h2>Why with matters</h2>
+  <p>A file you open needs to be <strong>closed</strong> when you're done with it, or changes may not be saved and the file stays locked by your program. You could call <code>f.close()</code> manually, but if an error happens between <code>open()</code> and <code>close()</code>, the close line never runs. The <code>with</code> statement is a <strong>context manager</strong>: it guarantees the file gets closed automatically when the block ends, even if an error occurs inside it. This is why <code>with open(...) as f:</code> is the standard, recommended way to work with files in Python &mdash; always prefer it over manual <code>open()</code>/<code>close()</code> pairs.</p>
+
+  <h2>Writing to files</h2>
+  <pre><code>with open("notes.txt", "w") as f:
+    f.write("First line\n")
+    f.write("Second line\n")
+
+with open("notes.txt", "a") as f:
+    f.write("Appended later\n")</code></pre>
+  <p>Note that <code>.write()</code> doesn't add a newline automatically the way <code>print()</code> does &mdash; you need to include <code>\n</code> yourself if you want each write on its own line.</p>
+
+  <h2>try / except</h2>
+  <p>An <strong>exception</strong> is Python's way of signaling something went wrong at runtime &mdash; a file that doesn't exist, dividing by zero, converting text that isn't a valid number. Left unhandled, an exception crashes the program. A <code>try</code>/<code>except</code> block lets you catch it and respond instead:</p>
+  <pre><code>try:
+    number = int(input("Enter a number: "))
+    print(100 / number)
+except ValueError:
+    print("That wasn't a valid number.")
+except ZeroDivisionError:
+    print("Can't divide by zero.")</code></pre>
+  <p>Python checks <code>except</code> clauses top to bottom and runs the first one matching the exception type that was raised. You can catch multiple specific exception types like this, which is better practice than one bare <code>except:</code> that swallows everything &mdash; specific handlers let you respond appropriately to each failure instead of hiding all errors the same way.</p>
+
+  <h2>else and finally</h2>
+  <p>Two optional clauses round out the full picture:</p>
+  <ul>
+    <li><code>else</code> runs only if the <code>try</code> block completed with <em>no</em> exception.</li>
+    <li><code>finally</code> always runs, whether an exception happened or not &mdash; useful for cleanup code.</li>
+  </ul>
+  <pre><code>try:
+    number = int(input("Enter a number: "))
+except ValueError:
+    print("Not a valid number.")
+else:
+    print(f"You entered {number}.")
+finally:
+    print("Done processing input.")</code></pre>
+
+  <h2>Common exception types</h2>
+  <ul>
+    <li><code>ValueError</code> &mdash; a value has the right type but an inappropriate value, e.g. <code>int("hello")</code></li>
+    <li><code>FileNotFoundError</code> &mdash; trying to open a file that doesn't exist in read mode</li>
+    <li><code>ZeroDivisionError</code> &mdash; dividing by zero</li>
+    <li><code>KeyError</code> &mdash; looking up a dictionary key that doesn't exist (seen in Lesson 4)</li>
+    <li><code>TypeError</code> &mdash; an operation applied to a value of the wrong type, e.g. <code>"5" + 5</code></li>
+  </ul>
+  <p>Recognizing these by name makes error messages far less intimidating &mdash; each one tells you specifically what category of mistake happened.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-fundamentals" data-lesson="lesson-6">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Persistent note-taking CLI</h2>
+    <p>Write a script, <code>notes.py</code>, that lets the user add timestamped notes to a text file (<code>notes.txt</code>) and list all previously saved notes &mdash; and gracefully handles the very first run, when <code>notes.txt</code> doesn't exist yet.</p>
+    <pre><code># notes.py
+import datetime
+
+NOTES_FILE = "notes.txt"
+
+def add_note(text):
+    """Append a timestamped note to NOTES_FILE."""
+    # TODO: get the current date/time -- datetime.datetime.now() works,
+    #       or just use a plain string timestamp for simplicity
+    timestamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    # TODO: open NOTES_FILE in append mode and write a line like:
+    #       "[2026-07-15 10:30] Buy groceries\n"
+    #       use a with block!
+    pass
+
+def list_notes():
+    """Print every saved note, or a friendly message if there are none yet."""
+    # TODO: try to open NOTES_FILE in read mode and print its contents.
+    #       if the file doesn't exist yet, catch FileNotFoundError and
+    #       print something like "No notes yet -- add one first!"
+    pass
+
+def main():
+    while True:
+        command = input("\n(a)dd, (l)ist, (q)uit: ").strip().lower()
+
+        if command == "a":
+            text = input("Note text: ")
+            add_note(text)
+            print("Saved.")
+        elif command == "l":
+            list_notes()
+        elif command == "q":
+            print("Goodbye!")
+            break
+        else:
+            print("Unknown command.")
+
+main()</code></pre>
+    <details>
+      <summary>Hint 1</summary>
+      <p>For <code>add_note</code>: <code>with open(NOTES_FILE, "a") as f: f.write(f"[{timestamp}] {text}\n")</code>. For <code>list_notes</code>, wrap the read in a <code>try</code>/<code>except FileNotFoundError</code> &mdash; opening a file that doesn't exist in <code>"r"</code> mode is exactly when that exception gets raised, so you don't need to manually check if the file exists first.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Running <code>list_notes()</code> before adding anything should print <code>No notes yet -- add one first!</code> rather than crashing. After adding two notes ("Buy groceries" and "Call mom"), <code>notes.txt</code> should contain two lines looking like <code>[2026-07-15 10:30] Buy groceries</code> and <code>[2026-07-15 10:32] Call mom</code>, and <code>list_notes()</code> should print both, in order, when read back.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-fundamentals" data-lesson="lesson-6">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-5-strings-and-text.html">&larr; Prev: Strings &amp; Text Processing</a>
+    <a href="lesson-7-modules-and-stdlib.html">Next: Modules &amp; the Standard Library &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

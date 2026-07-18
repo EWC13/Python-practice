@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4: Iterators &amp; Generators &mdash; Intermediate Python</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Intermediate Python</a></p>
+  <h1>Lesson 4: Iterators &amp; Generators</h1>
+  <p class="subtitle">What actually happens when you write <code>for x in something</code>, and how to produce values lazily &mdash; one at a time, on demand &mdash; instead of building a giant list up front.</p>
+
+  <h2>What <code>for</code> is really doing</h2>
+  <p>Every time you write <code>for item in some_list:</code>, Python is doing more work behind the scenes than it looks. It's using the <strong>iterator protocol</strong>: two dunder methods, <code>__iter__</code> and <code>__next__</code>.</p>
+  <ul>
+    <li><code>iter(obj)</code> calls <code>obj.__iter__()</code>, which returns an <strong>iterator</strong> &mdash; an object that remembers where it is in a sequence.</li>
+    <li><code>next(iterator)</code> calls <code>iterator.__next__()</code>, which returns the next value, or raises <code>StopIteration</code> when there's nothing left.</li>
+  </ul>
+  <p>A <code>for</code> loop is essentially sugar for this:</p>
+  <pre><code>nums = [10, 20, 30]
+
+it = iter(nums)
+while True:
+    try:
+        value = next(it)
+    except StopIteration:
+        break
+    print(value)</code></pre>
+  <p>You don't need to memorize how to build a class with <code>__iter__</code>/<code>__next__</code> by hand &mdash; that's the mechanism, but Python gives you a much friendlier way to write the same thing: <strong>generator functions</strong>.</p>
+
+  <h2>Generator functions and <code>yield</code></h2>
+  <p>A <strong>generator function</strong> looks like a normal function, except it uses <code>yield</code> instead of (or alongside) <code>return</code>. Calling it doesn't run the function body immediately &mdash; it returns a <strong>generator object</strong>, which is an iterator that runs the function's code lazily, pausing at each <code>yield</code> and resuming right where it left off on the next call to <code>next()</code>.</p>
+  <pre><code>def countdown(n):
+    print("starting countdown")
+    while n > 0:
+        yield n
+        n -= 1
+    print("liftoff!")
+
+gen = countdown(3)   # nothing has printed yet -- the function hasn't run at all
+
+print(next(gen))  # prints "starting countdown", then returns 3
+print(next(gen))  # returns 2
+print(next(gen))  # returns 1
+print(next(gen))  # prints "liftoff!", then raises StopIteration</code></pre>
+  <p>Each call to <code>next()</code> runs the function until it hits a <code>yield</code>, hands back that value, and <em>freezes</em> &mdash; local variables, loop position, everything &mdash; until <code>next()</code> is called again. That's fundamentally different from a normal function, which runs start-to-finish every time you call it and forgets everything afterward.</p>
+  <p>You'll rarely call <code>next()</code> by hand &mdash; usually you just loop over a generator like anything else:</p>
+  <pre><code>for value in countdown(3):
+    print(value)</code></pre>
+
+  <h2>Generator expressions</h2>
+  <p>Just like list comprehensions, there's a compact syntax for simple generators &mdash; a <strong>generator expression</strong> looks just like a list comprehension but with parentheses instead of square brackets:</p>
+  <pre><code>squares_list = [n ** 2 for n in range(1_000_000)]   # builds ALL million values in memory NOW
+squares_gen = (n ** 2 for n in range(1_000_000))     # builds nothing yet -- values come one at a time</code></pre>
+  <p>Both can be looped over identically, but they behave very differently underneath.</p>
+
+  <h2>Why generators matter: laziness saves memory</h2>
+  <p>A list comprehension computes and stores <em>every</em> value immediately, all at once, in memory. A generator computes each value only when asked, and never holds more than one value (plus whatever state it needs) in memory at a time. For a million small integers, this difference might not matter. For very large or infinite sequences, or when you're processing huge files line by line, it's the difference between a program that runs fine and one that runs out of memory.</p>
+  <p>Generators also let you model sequences that don't have a natural end &mdash; an infinite stream of Fibonacci numbers, for instance &mdash; something a list literally cannot represent, since you'd never finish building it.</p>
+  <pre><code>def fibonacci():
+    a, b = 0, 1
+    while True:            # never stops -- this would be impossible as a list
+        yield a
+        a, b = b, a + b
+
+fib = fibonacci()
+first_five = [next(fib) for _ in range(5)]
+print(first_five)  # [0, 1, 1, 2, 3]</code></pre>
+  <p>Because the generator only computes a value when <code>next()</code> asks for one, an infinite generator is perfectly safe to create &mdash; the infinite loop inside it never actually finishes running all at once; it just pauses at every <code>yield</code>.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="intermediate-python" data-lesson="lesson-4">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Lazy pagination generator</h2>
+    <p>Write a generator function <code>paginate(items, page_size)</code> that yields successive "pages" (chunks) of a list, one page at a time, without computing every page up front. This is the kind of thing real APIs do &mdash; you don't want to load a million records into memory just to hand the client 20 at a time.</p>
+    <pre><code>def paginate(items, page_size):
+    # TODO: yield successive chunks (lists) of `items`, each of length
+    #       `page_size` (the last chunk may be shorter).
+    #       Use a while loop with a running index and `yield`.
+    pass
+
+
+items = list(range(1, 24))  # 1..23
+
+pager = paginate(items, 5)
+
+# Consume lazily with next() -- prove pages are produced one at a time
+print(next(pager))   # [1, 2, 3, 4, 5]
+print(next(pager))   # [6, 7, 8, 9, 10]
+
+# Keep consuming the rest with a for loop
+for page in pager:
+    print(page)
+
+# Prove it's lazy: this generator never builds all pages into a list
+# up front. To see that in action, add a print() inside paginate()
+# right before each yield, showing a page is only computed when asked.</code></pre>
+    <p>After that works, write a second generator: a lazy Fibonacci sequence generator (as shown in the lesson, or your own version), and use it with <code>itertools.islice</code> or manual <code>next()</code> calls to print the first 10 Fibonacci numbers <em>without</em> ever materializing an infinite list.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>Inside <code>paginate</code>, track a start index beginning at 0. Each loop iteration, yield <code>items[start:start + page_size]</code>, then advance <code>start</code> by <code>page_size</code>. Stop the <code>while</code> loop once <code>start</code> reaches <code>len(items)</code>.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>With 23 items and a page size of 5, you should get 5 pages total: four pages of 5 items and one final page of 3 items (<code>[21, 22, 23]</code>). The two <code>next()</code> calls consume the first two pages, and the <code>for</code> loop picks up from the third page onward &mdash; it does NOT restart from the beginning, because a generator remembers where it left off.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="intermediate-python" data-lesson="lesson-4">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-3-comprehensions-and-functional.html">&larr; Prev: Comprehensions &amp; Functional Tools</a>
+    <a href="lesson-5-closures-and-decorators.html">Next: Closures &amp; Decorators &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

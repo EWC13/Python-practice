@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 7: Modules &amp; the Standard Library &mdash; Python Fundamentals</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Fundamentals</a></p>
+  <h1>Lesson 7: Modules &amp; the Standard Library</h1>
+  <p class="subtitle">You don't have to write everything from scratch. This lesson covers how to bring in code other people (or you, in another file) have already written &mdash; starting with the huge toolbox Python ships with by default.</p>
+
+  <h2>What is a module?</h2>
+  <p>A <strong>module</strong> is simply a file of Python code that can be imported and used in another file. Python ships with a large collection of built-in modules &mdash; the <strong>standard library</strong> &mdash; covering things like math, dates, random numbers, and file-system operations, so you rarely have to reinvent basic functionality.</p>
+
+  <h2>import syntax</h2>
+  <p>There are a few ways to bring a module's code into your script:</p>
+  <pre><code># import the whole module -- access things with module.name
+import math
+print(math.sqrt(16))     # 4.0
+
+# import specific names directly -- no prefix needed
+from math import sqrt, pi
+print(sqrt(16))             # 4.0
+print(pi)                    # 3.141592653589793
+
+# import with an alias -- common for long module names
+import datetime as dt
+print(dt.date.today())</code></pre>
+  <p><code>import module_name</code> is the safest default &mdash; it keeps names namespaced under the module (e.g. <code>math.sqrt</code>), so you never accidentally clash with your own variable named <code>sqrt</code>. <code>from module import name</code> is convenient when you use something constantly, but importing too many individual names can make it unclear where a function came from.</p>
+
+  <h2>pip and third-party packages</h2>
+  <p>The standard library covers a lot, but not everything &mdash; for things like building web apps, doing data science, or talking to specific web APIs, you'll reach for <strong>third-party packages</strong> written by the wider Python community. <code>pip</code> is Python's package installer; you'd run something like <code>pip install requests</code> in a terminal to download and install the <code>requests</code> package, after which <code>import requests</code> works in your scripts just like a built-in module. We won't install anything in this course, but it's worth knowing <code>pip</code> is how you'd do it when you eventually need a package that isn't built in.</p>
+
+  <h2>A tour of useful stdlib modules</h2>
+  <p><strong><code>random</code></strong> &mdash; generating randomness (you used <code>random.randint</code> back in Lesson 2):</p>
+  <pre><code>import random
+
+random.randint(1, 6)         # random int between 1 and 6, inclusive
+random.choice(["a", "b", "c"])  # randomly picks one item from a sequence
+random.shuffle(my_list)         # shuffles a list in place</code></pre>
+  <p><strong><code>math</code></strong> &mdash; mathematical functions and constants beyond basic arithmetic:</p>
+  <pre><code>import math
+
+math.sqrt(25)     # 5.0
+math.floor(4.7)   # 4  -- round down
+math.ceil(4.2)    # 5  -- round up
+math.pi            # 3.141592653589793</code></pre>
+  <p><strong><code>datetime</code></strong> &mdash; working with dates and times:</p>
+  <pre><code>import datetime
+
+today = datetime.date.today()
+print(today)                       # e.g. 2026-07-15
+now = datetime.datetime.now()
+print(now.strftime("%H:%M:%S"))   # e.g. 14:30:05 -- formatted as a string</code></pre>
+  <p><strong><code>os</code></strong> &mdash; interacting with the operating system and file system:</p>
+  <pre><code>import os
+
+os.listdir(".")           # list of filenames in the current directory
+os.path.exists("notes.txt")  # True/False -- does this path exist?
+os.getcwd()                 # the current working directory as a string</code></pre>
+  <p>This is a tiny slice of what each module offers &mdash; the goal isn't to memorize every function, but to recognize that when you need "a random choice," "a square root," "today's date," or "the files in this folder," there's almost certainly a standard library function for it already, and searching "python &lt;module&gt; docs" is a completely normal way to find it.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-fundamentals" data-lesson="lesson-7">Mark lesson as read</button>
+  </div>
+
+  <div class="overview-box">
+    <h2>Overview check: which module?</h2>
+    <p>Name the stdlib module (and ideally the specific function) you'd reach for in each case:</p>
+    <ol>
+      <li>You need today's date to timestamp a log entry.</li>
+      <li>You need to pick a random winner from a list of contest entries.</li>
+      <li>You need to round a price up to the nearest whole dollar.</li>
+      <li>You need to check whether a config file exists before trying to read it.</li>
+    </ol>
+    <details>
+      <summary>Hint 1</summary>
+      <p>Match the task to the module's theme: dates and times, randomness, math, or the file system.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>1: <code>datetime.date.today()</code>. 2: <code>random.choice(entries)</code>. 3: <code>math.ceil(price)</code>. 4: <code>os.path.exists("config.txt")</code>.</p>
+    </details>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Random password generator</h2>
+    <p>Write a script, <code>password_generator.py</code>, that generates a random password of a configurable length, drawing from letters, digits, and punctuation using the <code>random</code> and <code>string</code> modules.</p>
+    <pre><code># password_generator.py
+import random
+import string
+
+def generate_password(length=12):
+    """Return a random password of the given length, using letters,
+    digits, and punctuation."""
+    # TODO: build a pool of possible characters to draw from.
+    #       string.ascii_letters -- all upper + lowercase letters
+    #       string.digits -- "0123456789"
+    #       string.punctuation -- symbols like !@#$%^&amp;*
+    #       combine them into one string, e.g. characters = string.ascii_letters + string.digits + string.punctuation
+    characters = ""
+
+    # TODO: build the password by randomly picking `length` characters
+    #       from `characters`. random.choice(characters) picks one at a time --
+    #       do this in a loop (or a list comprehension) `length` times and
+    #       join the results into a single string.
+    password = ""
+
+    return password
+
+length = int(input("Password length: "))
+password = generate_password(length)
+print("Generated password:", password)</code></pre>
+    <p>Once the basic version works, try adding options: a version that guarantees at least one digit and one symbol, or one that lets the user opt out of punctuation for sites that don't allow symbols.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>A loop version: start with <code>password = ""</code>, then <code>for _ in range(length): password += random.choice(characters)</code>. A more compact one-liner using a list comprehension and <code>.join()</code>: <code>"".join(random.choice(characters) for _ in range(length))</code>.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p><code>string.ascii_letters + string.digits + string.punctuation</code> gives you a pool of roughly 94 characters. Calling <code>generate_password(12)</code> should return a 12-character string that looks something like <code>"K7#pQ2!zL9mR"</code> &mdash; the exact characters will differ every run since it's random, but the length should always match what you passed in.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-fundamentals" data-lesson="lesson-7">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-6-files-and-errors.html">&larr; Prev: Files &amp; Errors</a>
+    <a href="lesson-8-capstone.html">Next: Capstone: To-Do List CLI &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

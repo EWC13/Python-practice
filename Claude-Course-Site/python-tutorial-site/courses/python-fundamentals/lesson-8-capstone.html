@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 8: Capstone: To-Do List CLI &mdash; Python Fundamentals</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Fundamentals</a></p>
+  <h1>Lesson 8: Capstone: To-Do List CLI</h1>
+  <p class="subtitle">No new concepts this time &mdash; just one bigger project that pulls together everything from the last seven lessons into a single real program.</p>
+
+  <h2>Putting it all together</h2>
+  <p>Over this course you've built up a full beginner toolkit:</p>
+  <ul>
+    <li><strong>Lesson 1</strong> &mdash; variables, types, and getting input from the user.</li>
+    <li><strong>Lesson 2</strong> &mdash; <code>if</code>/<code>elif</code>/<code>else</code> and loops (<code>while</code>, <code>for</code>) for decisions and repetition.</li>
+    <li><strong>Lesson 3</strong> &mdash; functions, so logic can be organized into small, reusable, testable pieces.</li>
+    <li><strong>Lesson 4</strong> &mdash; lists and dictionaries, for holding collections of structured data.</li>
+    <li><strong>Lesson 5</strong> &mdash; string methods and f-strings, for processing and formatting text.</li>
+    <li><strong>Lesson 6</strong> &mdash; files and <code>try</code>/<code>except</code>, so data survives after the program ends and errors don't crash it.</li>
+    <li><strong>Lesson 7</strong> &mdash; modules, for reaching into the standard library instead of reinventing things.</li>
+  </ul>
+  <p>A real command-line application is really just these seven ideas working together: a loop that keeps the program running, an <code>if</code>/<code>elif</code> chain that routes user commands to the right function, functions that operate on a shared data structure (a list of dictionaries, one per task), and file I/O so the data isn't lost when the program closes. There's nothing new to learn here &mdash; this lesson is entirely about combining what you already know into something bigger than any single lesson's project.</p>
+
+  <h2>The plan</h2>
+  <p>You're building a to-do list app that runs in a loop, showing a menu of commands (add, list, complete, delete, quit), and saves your tasks to a file so they're still there the next time you run the script. Each task will be a dictionary with a description and a completion status, and all tasks together will live in a list &mdash; exactly the kind of structure from Lesson 4. That list gets saved to disk as JSON (a text format that maps naturally to Python lists/dicts) using the <code>json</code> standard library module, so no new file-format concepts are needed beyond what <code>open()</code>/<code>with</code> already taught you in Lesson 6.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-fundamentals" data-lesson="lesson-8">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: To-do list CLI</h2>
+    <p>Build a persistent, menu-driven to-do list application, <code>todo.py</code>. Tasks are stored as a list of dictionaries in memory while the program runs, and saved to <code>tasks.json</code> after every change so your list survives between runs.</p>
+    <p>Each task should look like <code>{"description": "Buy milk", "done": False}</code>.</p>
+    <pre><code># todo.py
+import json
+import os
+
+TASKS_FILE = "tasks.json"
+
+
+def load_tasks():
+    """Load the task list from TASKS_FILE. Return an empty list if the
+    file doesn't exist yet (first run)."""
+    if not os.path.exists(TASKS_FILE):
+        return []
+    # TODO: open TASKS_FILE in read mode and use json.load(f) to parse it
+    #       into a Python list, then return that list.
+    #       wrap this in a try/except in case the file is empty or corrupt --
+    #       on json.JSONDecodeError, just return []
+    pass
+
+
+def save_tasks(tasks):
+    """Save the current task list to TASKS_FILE as JSON."""
+    # TODO: open TASKS_FILE in write mode and use json.dump(tasks, f)
+    #       to write the list out. Pass indent=2 to json.dump for
+    #       nicely formatted, human-readable output.
+    pass
+
+
+def add_task(tasks, description):
+    """Append a new, not-done task to tasks."""
+    # TODO: append a new dict -- {"description": description, "done": False} --
+    #       to the tasks list. This function modifies tasks in place and
+    #       doesn't need to return anything.
+    pass
+
+
+def list_tasks(tasks):
+    """Print every task with its index and completion status."""
+    if not tasks:
+        print("No tasks yet!")
+        return
+    # TODO: loop over tasks with their index (hint: enumerate(tasks))
+    #       and print each one, e.g.:
+    #       "[0] [ ] Buy milk"       (not done)
+    #       "[1] [x] Walk the dog"   (done)
+    pass
+
+
+def complete_task(tasks, index):
+    """Mark the task at the given index as done."""
+    # TODO: check that index is valid (0 &lt;= index &lt; len(tasks)),
+    #       and if so, set tasks[index]["done"] = True.
+    #       if the index is out of range, print an error message instead
+    #       of crashing.
+    pass
+
+
+def delete_task(tasks, index):
+    """Remove the task at the given index."""
+    # TODO: same bounds check as complete_task, then remove it --
+    #       tasks.pop(index) removes and returns the item at that index.
+    #       print an error message if the index is invalid.
+    pass
+
+
+def main():
+    tasks = load_tasks()
+
+    while True:
+        print("\n(a)dd, (l)ist, (c)omplete, (d)elete, (q)uit")
+        command = input("Choose a command: ").strip().lower()
+
+        if command == "a":
+            description = input("Task description: ")
+            add_task(tasks, description)
+            save_tasks(tasks)
+            print("Added.")
+        elif command == "l":
+            list_tasks(tasks)
+        elif command == "c":
+            list_tasks(tasks)
+            index = int(input("Index to mark complete: "))
+            complete_task(tasks, index)
+            save_tasks(tasks)
+        elif command == "d":
+            list_tasks(tasks)
+            index = int(input("Index to delete: "))
+            delete_task(tasks, index)
+            save_tasks(tasks)
+        elif command == "q":
+            print("Goodbye!")
+            break
+        else:
+            print("Unknown command.")
+
+
+main()</code></pre>
+    <p>Once the core version works end to end, try extending it: wrap the <code>int(input(...))</code> calls for index in a <code>try</code>/<code>except ValueError</code> so typing non-numeric text doesn't crash the program, or add an "edit description" command.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>load_tasks</code>: <code>with open(TASKS_FILE, "r") as f: return json.load(f)</code> inside a <code>try</code>, with <code>except json.JSONDecodeError: return []</code>. <code>save_tasks</code>: <code>with open(TASKS_FILE, "w") as f: json.dump(tasks, f, indent=2)</code>. For <code>list_tasks</code>, use <code>for i, task in enumerate(tasks):</code> and build the status marker with something like <code>"x" if task["done"] else " "</code>.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>A full session should look like: add "Buy milk" and "Walk the dog" &rarr; list shows <code>[0] [ ] Buy milk</code> and <code>[1] [ ] Walk the dog</code> &rarr; complete index 0 &rarr; list now shows <code>[0] [x] Buy milk</code> and <code>[1] [ ] Walk the dog</code> &rarr; quit and re-run the script &rarr; listing immediately (without adding anything) still shows both tasks with the same statuses, proving <code>tasks.json</code> persisted correctly. <code>complete_task</code> and <code>delete_task</code> should both print something like <code>"Invalid index."</code> rather than raising an <code>IndexError</code> when given an out-of-range number.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-fundamentals" data-lesson="lesson-8">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-7-modules-and-stdlib.html">&larr; Prev: Modules &amp; the Standard Library</a>
+    <div class="spacer"></div>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 8: Capstone: Ship a Real Tool &mdash; Python Expert</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Expert</a></p>
+  <h1>Lesson 8: Capstone: Ship a Real Tool</h1>
+  <p class="subtitle">No new concepts today &mdash; just bringing everything from this tier together into one real, packaged, tested tool.</p>
+
+  <h2>What you've learned</h2>
+  <p>Look back at the road you've walked in this tier:</p>
+  <ul>
+    <li><strong>Lesson 1 &mdash; Design patterns.</strong> ABCs, mixins, and Strategy: separating "what varies" from "what stays the same" so new behavior doesn't require rewriting existing code.</li>
+    <li><strong>Lessons 2 &amp; 3 &mdash; Concurrency.</strong> Threads and <code>asyncio</code> for I/O-bound work; knowing when concurrency actually helps versus when it just adds complexity.</li>
+    <li><strong>Lesson 4 &mdash; APIs &amp; databases.</strong> Talking to the outside world over HTTP and persisting real data safely with parameterized SQL.</li>
+    <li><strong>Lesson 5 &mdash; Metaprogramming.</strong> Decorators, descriptors, and the tools Python gives you to write code that shapes other code.</li>
+    <li><strong>Lesson 6 &mdash; Performance.</strong> Measuring before optimizing, and recognizing the algorithmic shape of slow code.</li>
+    <li><strong>Lesson 7 &mdash; Packaging.</strong> Turning a script into an installable, distributable command-line tool.</li>
+  </ul>
+  <p>A real professional tool is rarely built from a single one of these skills &mdash; it's built from several of them working together. That's exactly what today's project does: a personal expense tracker that persists data properly, is packaged as an installable CLI, is covered by at least one automated test, and (as a stretch goal) touches concurrency and networking too.</p>
+
+  <h2>How the pieces fit together</h2>
+  <p>The tool you're about to build touches nearly every lesson in this tier:</p>
+  <ul>
+    <li>SQLite persistence with parameterized queries (Lesson 4).</li>
+    <li>A clean CLI structure, arguably worth a small Strategy-style dispatch table mapping subcommands to handler functions instead of a long <code>if/elif</code> chain (Lesson 1).</li>
+    <li>A <code>pyproject.toml</code> with a console-script entry point, reusing the exact pattern from Lesson 7 (Lesson 7).</li>
+    <li>At least one <code>pytest</code> test, because a real tool has tests (a skill from Intermediate Python, applied here for real).</li>
+    <li>Optionally, an <code>asyncio</code> function that fetches a live currency conversion rate, with a hardcoded fallback so the tool still works offline (Lessons 3 and 4 combined).</li>
+  </ul>
+  <p>This is the last lesson of the Expert tier, so there's no new theory below &mdash; just solid scaffolding to get you building.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-expert" data-lesson="lesson-8">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Capstone project: Expense Tracker CLI</h2>
+    <p>Build a personal expense tracker you could actually use: add expenses with a category, amount, and date; list them; delete one by ID; persist everything to SQLite; package it as an installable command; and back the core logic with a real test. This is the biggest project in the whole site &mdash; take it step by step, and lean on the hints if you get stuck.</p>
+
+    <h3>Suggested layout</h3>
+    <pre><code>expense-tracker/
+├── pyproject.toml
+├── tests/
+│   └── test_tracker.py
+└── src/
+    └── expense_tracker/
+        ├── __init__.py
+        ├── db.py            # SQLite setup + queries
+        ├── cli.py            # argument parsing + subcommand dispatch
+        └── rates.py          # optional: async currency conversion</code></pre>
+
+    <h3>Step 1 &mdash; <code>db.py</code>: persistence</h3>
+    <pre><code>import sqlite3
+from pathlib import Path
+
+DB_PATH = Path.home() / ".expense_tracker.db"
+
+
+def get_connection(db_path=DB_PATH):
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row  # lets rows be accessed like dicts, e.g. row["amount"]
+    return conn
+
+
+def init_db(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS expenses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date TEXT NOT NULL,
+            category TEXT NOT NULL,
+            amount REAL NOT NULL,
+            note TEXT
+        )
+    """)
+    conn.commit()
+
+
+def add_expense(conn, date, category, amount, note=""):
+    # TODO: INSERT a new row into `expenses` using a parameterized query
+    # (date, category, amount, note), conn.commit(), and return the new
+    # row's id via cursor.lastrowid
+    pass
+
+
+def list_expenses(conn, category=None):
+    # TODO: if `category` is given, SELECT only rows matching it (parameterized!);
+    # otherwise SELECT all rows. Order by date. Return cursor.fetchall().
+    pass
+
+
+def delete_expense(conn, expense_id):
+    # TODO: DELETE FROM expenses WHERE id = ? (parameterized), conn.commit(),
+    # and return True if a row was actually deleted (check cursor.rowcount),
+    # False otherwise
+    pass
+
+
+def total_expenses(conn):
+    # TODO: return the SUM(amount) of every row (0 if there are no rows &mdash;
+    # SUM() returns NULL/None on an empty table, so handle that case)
+    pass</code></pre>
+
+    <h3>Step 2 &mdash; <code>cli.py</code>: subcommands</h3>
+    <pre><code>import argparse
+import sys
+
+from expense_tracker.db import (
+    get_connection, init_db, add_expense, list_expenses,
+    delete_expense, total_expenses,
+)
+
+
+def cmd_add(args, conn):
+    expense_id = add_expense(conn, args.date, args.category, args.amount, args.note or "")
+    print(f"Added expense #{expense_id}")
+
+
+def cmd_list(args, conn):
+    rows = list_expenses(conn, category=args.category)
+    for row in rows:
+        print(f"#{row['id']}  {row['date']}  {row['category']:&lt;12}  ${row['amount']:.2f}  {row['note'] or ''}")
+    print(f"\nTotal: ${total_expenses(conn):.2f}")
+
+
+def cmd_delete(args, conn):
+    # TODO: call delete_expense and print "Deleted #&lt;id&gt;" if it worked,
+    # or "No expense with id &lt;id&gt;" if it didn't
+    pass
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(prog="expense-tracker")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    add_parser = subparsers.add_parser("add")
+    add_parser.add_argument("date")       # e.g. 2026-07-15
+    add_parser.add_argument("category")   # e.g. groceries
+    add_parser.add_argument("amount", type=float)
+    add_parser.add_argument("--note", default="")
+
+    list_parser = subparsers.add_parser("list")
+    list_parser.add_argument("--category", default=None)
+
+    delete_parser = subparsers.add_parser("delete")
+    delete_parser.add_argument("id", type=int)
+
+    return parser
+
+
+# TODO: build a dispatch dict mapping command name -> handler function
+# ("add" -> cmd_add, "list" -> cmd_list, "delete" -> cmd_delete) instead
+# of writing an if/elif chain &mdash; this is the Lesson 1 Strategy-style
+# idea applied to CLI dispatch.
+COMMANDS = {
+    "add": cmd_add,
+    "list": cmd_list,
+    # TODO: add "delete"
+}
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+
+    conn = get_connection()
+    init_db(conn)
+
+    handler = COMMANDS[args.command]
+    handler(args, conn)
+    conn.close()
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+
+    <h3>Step 3 &mdash; <code>pyproject.toml</code>: package it</h3>
+    <pre><code>[build-system]
+requires = ["setuptools&gt;=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "expense-tracker"
+version = "0.1.0"
+description = "A personal expense tracker CLI"
+requires-python = "&gt;=3.9"
+
+[project.scripts]
+expense-tracker = "expense_tracker.cli:main"</code></pre>
+    <p>Install it the same way as Lesson 7: <code>pip install -e .</code> from the project root, then run e.g. <code>expense-tracker add 2026-07-15 groceries 42.50 --note "farmers market"</code>, <code>expense-tracker list</code>, and <code>expense-tracker delete 1</code>.</p>
+
+    <h3>Step 4 &mdash; <code>tests/test_tracker.py</code>: prove it works</h3>
+    <pre><code>import sqlite3
+import pytest
+
+from expense_tracker.db import init_db, add_expense, list_expenses, delete_expense, total_expenses
+
+
+@pytest.fixture
+def conn():
+    # An in-memory database keeps tests fast and fully isolated from
+    # your real ~/.expense_tracker.db file.
+    connection = sqlite3.connect(":memory:")
+    connection.row_factory = sqlite3.Row
+    init_db(connection)
+    return connection
+
+
+def test_add_and_list_expense(conn):
+    add_expense(conn, "2026-07-15", "groceries", 42.50, "farmers market")
+    rows = list_expenses(conn)
+    assert len(rows) == 1
+    assert rows[0]["category"] == "groceries"
+    assert rows[0]["amount"] == 42.50
+
+
+def test_total_expenses(conn):
+    add_expense(conn, "2026-07-01", "rent", 1200.0)
+    add_expense(conn, "2026-07-02", "groceries", 50.0)
+    assert total_expenses(conn) == 1250.0
+
+
+def test_delete_expense(conn):
+    expense_id = add_expense(conn, "2026-07-01", "misc", 10.0)
+    assert delete_expense(conn, expense_id) is True
+    assert delete_expense(conn, 9999) is False  # deleting a nonexistent id
+    assert list_expenses(conn) == []</code></pre>
+    <p>Run <code>pytest</code> from the project root once <code>db.py</code>'s <code>TODO</code>s are filled in &mdash; all three tests should pass.</p>
+
+    <h3>Stretch goal &mdash; <code>rates.py</code>: live currency conversion</h3>
+    <p>Add an optional async function that fetches a live USD conversion rate and shows the expense total in a second currency, falling back to a hardcoded rate if the network is unavailable. This is optional — the core tracker above is already a complete capstone without it.</p>
+    <pre><code># pip install requests   (optional; urllib.request works too, see Lesson 4)
+import asyncio
+import json
+import urllib.request
+
+FALLBACK_RATES = {"EUR": 0.92, "GBP": 0.79, "JPY": 157.0}
+
+
+async def fetch_conversion_rate(target_currency="EUR"):
+    """Fetches a live USD -> target_currency rate. Falls back to a hardcoded
+    rate on any error, so this always returns something usable."""
+    def _blocking_fetch():
+        url = f"https://api.exchangerate-api.com/v4/latest/USD"
+        request = urllib.request.Request(url, headers={"User-Agent": "python-learning-hub"})
+        with urllib.request.urlopen(request, timeout=5) as response:
+            data = json.loads(response.read().decode("utf-8"))
+            return data["rates"][target_currency]
+
+    try:
+        # Run the blocking network call in a thread so it doesn't block
+        # the event loop &mdash; a common pattern for mixing sync I/O libraries
+        # into async code (see Lesson 2 for ThreadPoolExecutor, Lesson 3 for asyncio).
+        return await asyncio.to_thread(_blocking_fetch)
+    except Exception:
+        return FALLBACK_RATES.get(target_currency, 1.0)
+
+
+async def show_total_in_currency(usd_total, target_currency="EUR"):
+    rate = await fetch_conversion_rate(target_currency)
+    converted = usd_total * rate
+    print(f"Total: ${usd_total:.2f} USD  (~{converted:.2f} {target_currency})")
+
+# Wire this into cmd_list with: asyncio.run(show_total_in_currency(total, "EUR"))</code></pre>
+
+    <p>Fill in every remaining <code>TODO</code> across <code>db.py</code> and <code>cli.py</code>, get all three tests passing, and confirm the packaged command works end to end. This one tool now demonstrates persistence, a real CLI, packaging, testing, and (if you did the stretch goal) async I/O with a graceful offline fallback &mdash; the full arc of this tier.</p>
+
+    <details>
+      <summary>Hint 1</summary>
+      <p>In <code>db.py</code>, every write function follows the same shape: build a parameterized <code>cursor = conn.execute("...", (...))</code>, call <code>conn.commit()</code>, then return whatever the caller needs (<code>cursor.lastrowid</code> for inserts, <code>cursor.rowcount</code> for deletes). For <code>total_expenses</code>, the query is <code>"SELECT SUM(amount) AS total FROM expenses"</code> &mdash; fetch one row and check <code>row["total"] is None</code> before defaulting to <code>0</code>. In <code>cmd_delete</code>, reuse the same success/failure pattern shown in <code>delete_expense</code>'s docstring-level TODO.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Expected behavior once everything is filled in: <code>expense-tracker add 2026-07-15 groceries 42.50 --note "farmers market"</code> prints <code>Added expense #1</code>; <code>expense-tracker list</code> prints one formatted line per expense followed by <code>Total: $42.50</code>; <code>expense-tracker delete 1</code> prints <code>Deleted #1</code>, and running it again prints <code>No expense with id 1</code>. All three <code>pytest</code> tests should pass with output like <code>3 passed</code>. If <code>total_expenses</code> on an empty table raises instead of returning <code>0</code>, that's the <code>None</code>-from-<code>SUM()</code> case &mdash; guard it explicitly.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-expert" data-lesson="lesson-8">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-7-packaging-and-distribution.html">&larr; Previous: Packaging &amp; Distribution</a>
+    <div class="spacer"></div>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

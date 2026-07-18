@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 2: Inheritance &amp; Dunder Methods &mdash; Intermediate Python</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Intermediate Python</a></p>
+  <h1>Lesson 2: Inheritance &amp; Dunder Methods</h1>
+  <p class="subtitle">Share behavior between related classes without copy-pasting code, and make your own objects play nicely with <code>print()</code>, <code>==</code>, and <code>len()</code>.</p>
+
+  <h2>The problem inheritance solves</h2>
+  <p>Imagine you're modeling different kinds of employees: a <code>Manager</code>, a <code>Developer</code>, an <code>Intern</code>. They all share things &mdash; a name, a salary, a <code>describe()</code> method &mdash; but each also needs its own twist. Without inheritance you'd copy-paste the shared bits into every class, and fixing a bug in the shared logic would mean fixing it in three places.</p>
+  <p><strong>Inheritance</strong> lets one class (the <strong>subclass</strong> or <strong>child</strong>) reuse and extend the attributes and methods of another (the <strong>superclass</strong>, <strong>base class</strong>, or <strong>parent</strong>).</p>
+  <pre><code>class Employee:
+    def __init__(self, name, salary):
+        self.name = name
+        self.salary = salary
+
+    def describe(self):
+        return f"{self.name} earns {self.salary}"
+
+
+class Manager(Employee):
+    def __init__(self, name, salary, team_size):
+        super().__init__(name, salary)  # reuse the parent's setup
+        self.team_size = team_size
+
+    def describe(self):
+        base = super().describe()       # reuse the parent's method
+        return f"{base} and manages a team of {self.team_size}"
+
+
+m = Manager("Priya", 95000, 4)
+print(m.describe())
+# Priya earns 95000 and manages a team of 4</code></pre>
+  <p><code>class Manager(Employee):</code> declares that <code>Manager</code> inherits from <code>Employee</code> &mdash; every <code>Manager</code> automatically gets <code>Employee</code>'s attributes and methods for free. <code>super()</code> gives you a handle on the parent class so you can call its version of a method instead of rewriting it. Calling <code>super().__init__(name, salary)</code> lets <code>Employee</code> do the work of setting <code>self.name</code> and <code>self.salary</code>, so <code>Manager</code> only has to handle what's new: <code>team_size</code>.</p>
+
+  <h2>Overriding methods</h2>
+  <p>When a subclass defines a method with the same name as one on its parent, the subclass's version <strong>overrides</strong> it &mdash; calling it on an instance of the subclass runs the new version, not the parent's. Above, <code>Manager.describe()</code> overrides <code>Employee.describe()</code>, but it still calls <code>super().describe()</code> internally to reuse rather than duplicate the parent's logic. You don't have to call <code>super()</code> in an override &mdash; sometimes you want to replace the behavior entirely rather than extend it.</p>
+
+  <h2>Polymorphism</h2>
+  <p><strong>Polymorphism</strong> means that different objects respond to the same method call in their own way. If you have a list of different <code>Employee</code> subclasses and call <code>.describe()</code> on each, you don't need to know or care which specific subclass each one is &mdash; each object knows how to describe itself correctly.</p>
+  <pre><code>class Developer(Employee):
+    def describe(self):
+        return f"{self.name} writes code and earns {self.salary}"
+
+
+team = [Manager("Priya", 95000, 4), Developer("Sam", 88000)]
+for person in team:
+    print(person.describe())  # each uses its own describe(), automatically</code></pre>
+  <p>This is a big part of why OOP scales well: you can write a function that operates on "any <code>Employee</code>" without an if/elif chain checking the type of every object first &mdash; each subclass already knows how to behave correctly when its method is called.</p>
+
+  <h2>Dunder methods: hooking into Python's built-in behavior</h2>
+  <p>You've already met one dunder ("double underscore") method: <code>__init__</code>. There are many more, and they let your objects work with Python's built-in syntax and functions instead of needing custom methods that callers have to know about.</p>
+  <ul>
+    <li><code>__str__(self)</code> &mdash; controls what <code>print(obj)</code> and <code>str(obj)</code> show. Should be readable, for humans.</li>
+    <li><code>__repr__(self)</code> &mdash; controls what shows up in a REPL/debugger and inside containers like lists. Should ideally be unambiguous, showing enough detail to identify the object.</li>
+    <li><code>__eq__(self, other)</code> &mdash; controls what <code>==</code> does between two instances. Without it, <code>==</code> just checks whether two variables point to the exact same object in memory.</li>
+    <li><code>__len__(self)</code> &mdash; controls what <code>len(obj)</code> returns.</li>
+  </ul>
+  <pre><code>class Playlist:
+    def __init__(self, name, songs):
+        self.name = name
+        self.songs = songs
+
+    def __str__(self):
+        return f"Playlist '{self.name}' ({len(self.songs)} songs)"
+
+    def __repr__(self):
+        return f"Playlist(name={self.name!r}, songs={self.songs!r})"
+
+    def __eq__(self, other):
+        return self.name == other.name and self.songs == other.songs
+
+    def __len__(self):
+        return len(self.songs)
+
+
+p1 = Playlist("Roadtrip", ["Song A", "Song B"])
+p2 = Playlist("Roadtrip", ["Song A", "Song B"])
+
+print(p1)          # Playlist 'Roadtrip' (2 songs)   -- uses __str__
+print(p1 == p2)     # True                            -- uses __eq__
+print(len(p1))       # 2                               -- uses __len__
+print([p1])          # [Playlist(name='Roadtrip', songs=['Song A', 'Song B'])] -- uses __repr__</code></pre>
+  <p>Without <code>__eq__</code>, <code>p1 == p2</code> would be <code>False</code> even though they hold identical data, because the default <code>==</code> compares object identity, not content. Defining these dunders is what makes a custom class feel like a "real" Python type instead of a second-class citizen next to lists and dicts.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="intermediate-python" data-lesson="lesson-2">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Inventory system with polymorphic items</h2>
+    <p>Build a small inventory model with a base <code>Item</code> class and two subclasses that each override <code>describe()</code> in their own way, demonstrating polymorphism.</p>
+    <p>Requirements:</p>
+    <ul>
+      <li><code>Item</code> base class: <code>__init__(self, name, price)</code> sets <code>self.name</code> and <code>self.price</code>. Give it a <code>describe(self)</code> method returning something generic like <code>"{name} - ${price}"</code>, and a <code>__str__</code> that reuses <code>describe()</code>.</li>
+      <li><code>Perishable(Item)</code>: adds an <code>expires_in_days</code> attribute (set via <code>super().__init__()</code> plus its own new attribute). Overrides <code>describe()</code> to mention the expiry, e.g. <code>"{name} - ${price} (expires in {expires_in_days} days)"</code>.</li>
+      <li><code>Electronic(Item)</code>: adds a <code>warranty_years</code> attribute. Overrides <code>describe()</code> to mention the warranty.</li>
+      <li>Build a list mixing all three types and loop over it calling <code>.describe()</code> on each &mdash; without checking each item's type.</li>
+    </ul>
+    <pre><code>class Item:
+    def __init__(self, name, price):
+        self.name = name
+        self.price = price
+
+    def describe(self):
+        # TODO: return a generic "{name} - ${price}" string
+        pass
+
+    def __str__(self):
+        return self.describe()
+
+
+class Perishable(Item):
+    def __init__(self, name, price, expires_in_days):
+        # TODO: call super().__init__ then set self.expires_in_days
+        pass
+
+    def describe(self):
+        # TODO: override -- mention expires_in_days
+        pass
+
+
+class Electronic(Item):
+    def __init__(self, name, price, warranty_years):
+        # TODO: call super().__init__ then set self.warranty_years
+        pass
+
+    def describe(self):
+        # TODO: override -- mention warranty_years
+        pass
+
+
+inventory = [
+    Item("Gift card", 25),
+    Perishable("Milk", 3.50, 7),
+    Electronic("Headphones", 80, 2),
+]
+
+for thing in inventory:
+    print(thing.describe())
+
+print("Using __str__ directly:", str(inventory[1]))</code></pre>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>super().__init__(name, price)</code> inside each subclass's <code>__init__</code> handles the shared setup, so you only need one extra line per subclass to set the new attribute. Each overridden <code>describe()</code> can still build on the base string if you want (e.g. by calling <code>super().describe()</code>), or just write a new string from scratch.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Expected output (exact wording is up to you, but the shape should match):</p>
+      <pre><code>Gift card - $25
+Milk - $3.5 (expires in 7 days)
+Headphones - $80 (2 year warranty)
+Using __str__ directly: Milk - $3.5 (expires in 7 days)</code></pre>
+      <p>The key thing to verify: the loop never checks <code>if isinstance(thing, Perishable)</code> or similar &mdash; each object's own <code>describe()</code> runs automatically because of polymorphism.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="intermediate-python" data-lesson="lesson-2">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-1-oop-basics.html">&larr; Prev: OOP Basics</a>
+    <a href="lesson-3-comprehensions-and-functional.html">Next: Comprehensions &amp; Functional Tools &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

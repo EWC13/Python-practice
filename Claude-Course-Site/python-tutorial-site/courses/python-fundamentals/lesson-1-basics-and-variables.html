@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1: Basics &amp; Variables &mdash; Python Fundamentals</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Fundamentals</a></p>
+  <h1>Lesson 1: Basics &amp; Variables</h1>
+  <p class="subtitle">Your first Python code: what a program actually is, how to store information in variables, and the basic building-block types you'll use in every program you ever write.</p>
+
+  <h2>What is a program?</h2>
+  <p>A <strong>program</strong> is just a list of instructions a computer carries out, one after another, top to bottom. Python is a <strong>programming language</strong> &mdash; a way of writing those instructions so precisely that a computer can execute them without any ambiguity. Unlike a human reading a recipe, a computer will not "figure out what you meant" &mdash; it does exactly what you typed, which is both the frustrating part and the powerful part of programming.</p>
+  <p>Python is popular for beginners because its syntax reads almost like English, and because it doesn't require a lot of ceremony before you can run something useful. A one-line Python program is a completely normal thing to write.</p>
+
+  <h2>Running Python</h2>
+  <p>There are two common ways to run Python code:</p>
+  <ul>
+    <li><strong>The interactive interpreter (REPL)</strong> &mdash; type <code>python</code> (or <code>python3</code>) in a terminal and you get a prompt where you can type one line of code at a time and see the result immediately. Great for quick experiments.</li>
+    <li><strong>Running a script file</strong> &mdash; you save your code in a text file ending in <code>.py</code> (e.g. <code>hello.py</code>) and run the whole file at once with <code>python hello.py</code>. This is how real programs are written and shared.</li>
+  </ul>
+  <p>Here is the traditional first program, saved as <code>hello.py</code>:</p>
+  <pre><code>print("Hello, world!")</code></pre>
+  <p><code>print()</code> is a built-in <strong>function</strong> &mdash; a named, reusable piece of code &mdash; that displays whatever you pass it on the screen. We'll cover functions properly in Lesson 3; for now, just know that <code>print(something)</code> shows <code>something</code> in the terminal.</p>
+
+  <h2>Variables and assignment</h2>
+  <p>A <strong>variable</strong> is a name that refers to a value stored in memory. You create one with the <strong>assignment operator</strong>, a single equals sign <code>=</code>:</p>
+  <pre><code>age = 30
+name = "Ada"
+price = 19.99</code></pre>
+  <p>Read <code>age = 30</code> as "the name <code>age</code> now refers to the value <code>30</code>," not as a mathematical equation. Once a variable exists, you can use it anywhere you'd use the value itself, and you can reassign it later:</p>
+  <pre><code>score = 0
+print(score)   # 0
+score = score + 10
+print(score)   # 10</code></pre>
+  <p>Variable names in Python are case-sensitive, can contain letters, digits, and underscores, but can't start with a digit. By convention, Python variable names use <code>snake_case</code> (lowercase words separated by underscores), like <code>total_price</code> rather than <code>totalPrice</code>.</p>
+
+  <h2>Core types</h2>
+  <p>Every value in Python has a <strong>type</strong>, which determines what you can do with it. The four you'll use constantly:</p>
+  <ul>
+    <li><code>int</code> &mdash; whole numbers, e.g. <code>42</code>, <code>-7</code>, <code>0</code></li>
+    <li><code>float</code> &mdash; numbers with a decimal point, e.g. <code>3.14</code>, <code>-0.5</code>, <code>2.0</code></li>
+    <li><code>str</code> &mdash; text, written inside quotes, e.g. <code>"hello"</code>, <code>'Python'</code></li>
+    <li><code>bool</code> &mdash; a truth value, either <code>True</code> or <code>False</code> (capitalized, no quotes)</li>
+  </ul>
+  <p>You can check any value's type with the built-in <code>type()</code> function:</p>
+  <pre><code>print(type(42))       # &lt;class 'int'&gt;
+print(type(3.14))     # &lt;class 'float'&gt;
+print(type("hi"))     # &lt;class 'str'&gt;
+print(type(True))     # &lt;class 'bool'&gt;</code></pre>
+
+  <h2>print() and input()</h2>
+  <p><code>print()</code> writes output; its counterpart <code>input()</code> reads a line of text the user types in, pausing the program until they press Enter. <code>input()</code> always returns a <code>str</code>, even if the user types a number:</p>
+  <pre><code>name = input("What's your name? ")
+print("Hello, " + name + "!")</code></pre>
+  <p>Whatever string you pass to <code>input()</code> is shown as the prompt. If you need a number from the user, you'll have to convert the string they typed &mdash; see casting below.</p>
+
+  <h2>Arithmetic and string operators</h2>
+  <p>Python supports the arithmetic operators you'd expect, plus a couple of extras:</p>
+  <pre><code>7 + 3    # 10   addition
+7 - 3    # 4    subtraction
+7 * 3    # 21   multiplication
+7 / 3    # 2.333...  division (always returns a float)
+7 // 3   # 2    floor division (drops the remainder)
+7 % 3    # 1    modulo (the remainder)
+7 ** 2   # 49   exponentiation</code></pre>
+  <p>Some operators also work on strings, with different meanings &mdash; this is called <strong>operator overloading</strong>:</p>
+  <pre><code>"Py" + "thon"     # "Python"   concatenation (joining)
+"ha" * 3          # "hahaha"   repetition</code></pre>
+  <p>Note that <code>+</code> between a string and a number raises an error &mdash; Python won't silently guess what you meant:</p>
+  <pre><code>print("Age: " + 30)   # TypeError!</code></pre>
+
+  <h2>type() and casting</h2>
+  <p>Sometimes you need to convert a value from one type to another &mdash; this is called <strong>casting</strong>. Python gives you a function named after each target type:</p>
+  <pre><code>int("30")       # 30      (str -&gt; int)
+float("3.14")   # 3.14    (str -&gt; float)
+str(30)         # "30"    (int -&gt; str)
+int(3.9)        # 3       (float -&gt; int, truncates, doesn't round)</code></pre>
+  <p>This is exactly what you need to fix the <code>input()</code> problem from earlier &mdash; convert the string the user typed before doing math with it:</p>
+  <pre><code>age_text = input("How old are you? ")
+age = int(age_text)
+print("Next year you'll be " + str(age + 1))</code></pre>
+  <p>If the text can't be converted &mdash; e.g. <code>int("hello")</code> &mdash; Python raises a <code>ValueError</code>. We'll learn how to handle errors gracefully in Lesson 6; for now just be aware they exist.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-fundamentals" data-lesson="lesson-1">Mark lesson as read</button>
+  </div>
+
+  <div class="overview-box">
+    <h2>Overview check: pick the type</h2>
+    <p>For each value below, name its Python type (<code>int</code>, <code>float</code>, <code>str</code>, or <code>bool</code>) without running any code:</p>
+    <ol>
+      <li><code>42</code></li>
+      <li><code>"42"</code></li>
+      <li><code>42.0</code></li>
+      <li><code>True</code></li>
+      <li><code>"True"</code></li>
+      <li>The result of <code>input("Enter a number: ")</code></li>
+    </ol>
+    <details>
+      <summary>Hint 1</summary>
+      <p>Quotes always mean it's text, regardless of what the text looks like. <code>input()</code> has one very consistent rule about what it returns.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>1: <code>int</code>. 2: <code>str</code> (quoted, even though it looks numeric). 3: <code>float</code> (has a decimal point). 4: <code>bool</code>. 5: <code>str</code> (quoted). 6: <code>str</code> &mdash; <code>input()</code> <em>always</em> returns a string, no matter what the user types.</p>
+    </details>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Tip calculator</h2>
+    <p>Write a script, <code>tip_calculator.py</code>, that asks the user for a bill amount and a tip percentage, then prints the tip amount and the total bill. This exercises <code>input()</code>, casting, arithmetic, and <code>print()</code> &mdash; everything from this lesson.</p>
+    <p>Starter code:</p>
+    <pre><code># tip_calculator.py
+
+# TODO: ask the user for the bill amount using input()
+#       remember input() returns a string -- you'll need to cast it to a float
+bill_text = input("Enter the bill amount: $")
+
+# TODO: ask the user for a tip percentage (e.g. they type 15 for 15%)
+#       cast this to a float too
+tip_percent_text = input("Enter tip percent: ")
+
+# TODO: convert both bill_text and tip_percent_text to float
+bill = 0.0          # replace with a real conversion
+tip_percent = 0.0    # replace with a real conversion
+
+# TODO: calculate the tip amount
+#       (hint: tip_percent is something like 15, not 0.15 -- you'll need to divide by 100)
+tip_amount = 0.0
+
+# TODO: calculate the total (bill + tip)
+total = 0.0
+
+# TODO: print the tip amount and total, formatted to look like money
+#       e.g. "Tip: $7.50" and "Total: $57.50"
+print("Tip: $" + str(tip_amount))
+print("Total: $" + str(total))</code></pre>
+    <p>Once it works, try extending it: round the output to 2 decimal places, or add a third prompt that splits the total evenly between a number of people.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>tip_percent / 100</code> converts something like <code>15</code> into <code>0.15</code>. Multiply that by <code>bill</code> to get the tip amount. Don't forget both raw inputs are strings until you cast them with <code>float()</code>.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>For a bill of <code>50</code> and a tip percent of <code>15</code>, you should get <code>tip_amount = 7.5</code> and <code>total = 57.5</code>. If you want clean 2-decimal formatting instead of Python's raw float output, look ahead to f-strings in Lesson 5, e.g. <code>f"Tip: ${tip_amount:.2f}"</code> &mdash; not required yet, just a preview.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-fundamentals" data-lesson="lesson-1">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <div class="spacer"></div>
+    <a href="lesson-2-control-flow.html">Next: Control Flow &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

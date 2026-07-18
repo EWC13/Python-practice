@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1: Object-Oriented Programming Basics &mdash; Intermediate Python</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Intermediate Python</a></p>
+  <h1>Lesson 1: Object-Oriented Programming Basics</h1>
+  <p class="subtitle">Stop passing loose dicts and tuples around. Learn to bundle data and the behavior that operates on it into a single object with classes.</p>
+
+  <h2>Why bother with classes?</h2>
+  <p>In the fundamentals course, you modeled things with plain data structures: a dict for a user, a tuple for a point, a list of dicts for a bunch of records. That works, but it starts to strain as programs grow. Every function that touches a "user" dict has to know its exact shape, there's nothing stopping you from spelling a key wrong, and the logic for "what does this piece of data know how to do" ends up scattered across unrelated functions.</p>
+  <p><strong>Object-oriented programming (OOP)</strong> is about bundling data (attributes) together with the behavior that operates on that data (methods) into a single unit called an <strong>object</strong>. Instead of a <code>user</code> dict and a separate <code>send_email(user, message)</code> function floating somewhere else in the codebase, you get a <code>User</code> object that knows how to <code>user.send_email(message)</code> itself. The data and the logic that makes sense of it travel together.</p>
+
+  <h2>Classes and instances</h2>
+  <p>A <strong>class</strong> is a blueprint. It describes what attributes and methods objects of that type will have, but it isn't itself a usable object. An <strong>instance</strong> is a concrete object built from that blueprint &mdash; you can create as many instances as you like from one class, each with its own data.</p>
+  <p>Here's the minimal shape of a class:</p>
+  <pre><code>class Dog:
+    def __init__(self, name, breed):
+        self.name = name
+        self.breed = breed
+
+    def bark(self):
+        print(f"{self.name} says woof!")
+
+# Creating instances
+rex = Dog("Rex", "Labrador")
+mochi = Dog("Mochi", "Shiba Inu")
+
+rex.bark()    # Rex says woof!
+mochi.bark()  # Mochi says woof!</code></pre>
+  <p>A few things to notice:</p>
+  <ul>
+    <li><code>class Dog:</code> defines the blueprint. By convention, class names use <code>CapitalizedWords</code> (PascalCase), unlike the <code>snake_case</code> you use for variables and functions.</li>
+    <li><code>__init__</code> is a special method (a "dunder" method, short for double-underscore) that Python calls automatically when you create a new instance. It's where you set up the instance's starting attributes.</li>
+    <li><code>self</code> refers to the specific instance the method is being called on. It's always the first parameter of an instance method, though Python passes it automatically &mdash; you never type it yourself when calling the method.</li>
+    <li><code>self.name = name</code> stores the value on <em>this particular instance</em>. <code>rex.name</code> and <code>mochi.name</code> are independent &mdash; each instance gets its own copy of the attributes set in <code>__init__</code>.</li>
+  </ul>
+
+  <h2>Instance attributes vs. instance methods</h2>
+  <p><strong>Instance attributes</strong> are the data that belongs to an object &mdash; <code>rex.name</code>, <code>rex.breed</code>. You read and write them with dot notation, just like accessing a dict's values but without the string keys and bracket syntax.</p>
+  <p><strong>Instance methods</strong> are functions defined inside a class that operate on an instance's data via <code>self</code>. Every method call like <code>rex.bark()</code> is really Python calling <code>Dog.bark(rex)</code> behind the scenes &mdash; <code>self</code> is just <code>rex</code> with a different name.</p>
+  <pre><code>class Rectangle:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def area(self):
+        return self.width * self.height
+
+    def scale(self, factor):
+        self.width *= factor
+        self.height *= factor
+
+r = Rectangle(4, 5)
+print(r.area())   # 20
+r.scale(2)
+print(r.area())   # 80 -- width and height were mutated in place</code></pre>
+  <p>Notice that <code>scale</code> doesn't <code>return</code> anything &mdash; it modifies <code>self.width</code> and <code>self.height</code> directly. Methods can either compute and return a value (like <code>area</code>) or mutate the instance's state (like <code>scale</code>), or both.</p>
+
+  <h2>Attributes set outside <code>__init__</code></h2>
+  <p>Most instance attributes are set in <code>__init__</code>, but you can add new ones from any method, or even from outside the class entirely:</p>
+  <pre><code>class Rectangle:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+r = Rectangle(4, 5)
+r.label = "living room"   # adding an attribute after the fact
+print(r.label)             # living room</code></pre>
+  <p>This works, but it's usually a sign you should have put that attribute in <code>__init__</code> to begin with, so every instance is guaranteed to have it and readers of your class don't have to go hunting for where it gets set.</p>
+
+  <h2>Why this matters</h2>
+  <p>OOP shines once a "thing" in your program has both state that changes over time and a handful of operations that only make sense for that state. A bank account has a balance that changes, and deposit/withdraw operations that must respect rules about that balance (like never going negative). A game character has health, position, and an inventory, plus methods like <code>take_damage()</code> and <code>move()</code>. Bundling the data and the rules together in one class means the rules can never be accidentally bypassed by code that pokes at the data directly &mdash; well, they still <em>can</em> in Python, since nothing is truly private, but keeping data and behavior together makes correct usage the obvious path.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="intermediate-python" data-lesson="lesson-1">Mark lesson as read</button>
+  </div>
+
+  <div class="overview-box">
+    <h2>Overview check: class or instance?</h2>
+    <p>For each item below, decide whether it describes the <strong>class</strong> (the blueprint) or an <strong>instance</strong> (a specific object built from it). No button here &mdash; just think it through before the project.</p>
+    <ol>
+      <li><code>Dog</code> in the code above.</li>
+      <li><code>rex</code> in the code above.</li>
+      <li>The general idea "every dog has a name and a breed."</li>
+      <li><code>mochi.breed</code> holding the string <code>"Shiba Inu"</code>.</li>
+    </ol>
+    <details>
+      <summary>Hint</summary>
+      <p>1 and 3 describe the blueprint shared by all dogs (the class). 2 and 4 describe one specific, concrete dog with its own data (an instance).</p>
+    </details>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Build a <code>BankAccount</code> class</h2>
+    <p>Create a <code>BankAccount</code> class that tracks a balance and logs every transaction. This is the kind of "state plus rules that must always be respected" scenario OOP is built for &mdash; the balance should never be directly editable in a way that bypasses the overdraft check.</p>
+    <p>Requirements:</p>
+    <ul>
+      <li><code>__init__(self, owner, starting_balance=0)</code> sets <code>self.owner</code>, <code>self.balance</code>, and an empty <code>self.history</code> list.</li>
+      <li><code>deposit(self, amount)</code> adds <code>amount</code> to the balance and appends a description string to <code>self.history</code>, e.g. <code>"Deposited 50, balance is now 150"</code>.</li>
+      <li><code>withdraw(self, amount)</code> subtracts <code>amount</code> from the balance <strong>only if</strong> there's enough money &mdash; otherwise it should refuse (print a message and leave the balance unchanged) rather than allow a negative balance. Either way, log what happened to <code>self.history</code>.</li>
+      <li>A way to print the full transaction history for an account.</li>
+    </ul>
+    <p>Starter code:</p>
+    <pre><code>class BankAccount:
+    def __init__(self, owner, starting_balance=0):
+        self.owner = owner
+        self.balance = starting_balance
+        self.history = []
+        # TODO: log the opening balance as the first history entry
+
+    def deposit(self, amount):
+        # TODO: add amount to self.balance
+        # TODO: append a record to self.history
+        pass
+
+    def withdraw(self, amount):
+        # TODO: if amount &gt; self.balance, refuse the withdrawal
+        #       (print a message, log it, and do NOT change the balance)
+        # TODO: otherwise subtract amount from self.balance and log it
+        pass
+
+    def print_history(self):
+        # TODO: print self.owner's name, then every entry in self.history
+        pass
+
+
+# Demo
+alice = BankAccount("Alice", 100)
+bob = BankAccount("Bob")
+
+alice.deposit(50)
+alice.withdraw(30)
+alice.withdraw(1000)  # should be rejected -- not enough funds
+
+bob.deposit(20)
+bob.withdraw(5)
+
+alice.print_history()
+bob.print_history()
+print("Alice's final balance:", alice.balance)</code></pre>
+    <details>
+      <summary>Hint 1</summary>
+      <p>The overdraft check is just an <code>if amount &gt; self.balance:</code> guard at the top of <code>withdraw</code> that returns early (or otherwise skips the subtraction) after logging the rejection.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>After running the demo, Alice's history should have 4 entries (open, deposit, withdraw, rejected withdrawal) and her final balance should be 120 (100 + 50 - 30, with the 1000 withdrawal rejected). Bob's history should have 3 entries and his final balance should be 15.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="intermediate-python" data-lesson="lesson-1">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <div class="spacer"></div>
+    <a href="lesson-2-oop-inheritance-and-dunders.html">Next: Inheritance &amp; Dunder Methods &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

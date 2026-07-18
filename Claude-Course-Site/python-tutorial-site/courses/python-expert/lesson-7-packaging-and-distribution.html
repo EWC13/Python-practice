@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 7: Packaging &amp; Distribution &mdash; Python Expert</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Expert</a></p>
+  <h1>Lesson 7: Packaging &amp; Distribution</h1>
+  <p class="subtitle">Turning a script into something installable: <code>pyproject.toml</code>, console-script entry points, versioning, and how publishing to PyPI actually works.</p>
+
+  <h2>From script to package</h2>
+  <p>A script is a file you run with <code>python myfile.py</code>. A <strong>package</strong> is something that can be installed (with <code>pip</code>) so that its code &mdash; and optionally a command-line tool it defines &mdash; is available anywhere on your system, in any project, without caring where the source file physically lives. Turning a tool into a real package is what makes it shareable, reusable across projects, and installable by other people (or by you, six months from now, in a different virtual environment).</p>
+
+  <h2>Modern packaging: <code>pyproject.toml</code></h2>
+  <p>Older Python projects used a <code>setup.py</code> file with imperative Python code to describe the package. Modern Python packaging has standardized on a single declarative file, <code>pyproject.toml</code>, using the TOML format. It's simpler, more consistent across tools, and is now the recommended approach for new projects.</p>
+  <p>A minimal but complete example:</p>
+  <pre><code>[build-system]
+requires = ["setuptools&gt;=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo-cache-tool"
+version = "0.1.0"
+description = "Fetches and caches GitHub repo info in a local SQLite database"
+requires-python = "&gt;=3.9"
+dependencies = []
+
+[project.scripts]
+repo-cache = "repo_cache_tool.cli:main"</code></pre>
+  <p>The <code>[build-system]</code> table tells pip which tool to use to actually build the package (setuptools is the traditional, still very common choice). The <code>[project]</code> table holds metadata: name, version, description, and any third-party <code>dependencies</code> your tool needs installed alongside it.</p>
+
+  <h2>Console-script entry points</h2>
+  <p>The <code>[project.scripts]</code> table is what turns "a Python function" into "a command you type in your terminal." The line <code>repo-cache = "repo_cache_tool.cli:main"</code> means: after installing this package, create a command called <code>repo-cache</code> that, when run, calls the <code>main()</code> function inside <code>repo_cache_tool/cli.py</code>.</p>
+  <p>The expected folder layout for that entry point to work (a <code>src/</code> layout, a widely recommended convention that avoids a class of import bugs):</p>
+  <pre><code>repo-cache-tool/
+├── pyproject.toml
+└── src/
+    └── repo_cache_tool/
+        ├── __init__.py
+        └── cli.py          # defines def main(): ...</code></pre>
+  <p>With that layout, installing the package in "editable" mode &mdash; meaning changes to the source are picked up immediately, without reinstalling &mdash; is one command:</p>
+  <pre><code>pip install -e .</code></pre>
+  <p>After that, typing <code>repo-cache</code> in any terminal (with that environment active) runs your tool's <code>main()</code> function directly, exactly like any other installed command-line tool.</p>
+
+  <h2>Semantic versioning</h2>
+  <p>The <code>version</code> field should follow <strong>semantic versioning</strong>: <code>MAJOR.MINOR.PATCH</code>, e.g. <code>2.4.1</code>.</p>
+  <ul>
+    <li><strong>MAJOR</strong> &mdash; incremented for breaking changes (code that worked on the old version might not work on the new one).</li>
+    <li><strong>MINOR</strong> &mdash; incremented for new features that don't break existing usage.</li>
+    <li><strong>PATCH</strong> &mdash; incremented for backward-compatible bug fixes only.</li>
+  </ul>
+  <p>A version of <code>0.x.y</code> conventionally signals "not yet stable, breaking changes may happen even in minor bumps" &mdash; that's why the example above starts at <code>0.1.0</code>. Following this convention (even loosely) lets anyone depending on your package reason about whether upgrading is safe just by looking at the version number.</p>
+
+  <h2>Publishing to PyPI (for when you're ready)</h2>
+  <p>The Python Package Index (PyPI) is where <code>pip install some-package</code> pulls from by default. Publishing your own package is a two-step process using the <code>build</code> and <code>twine</code> tools, run from your project's root directory:</p>
+  <pre><code>pip install build twine
+python -m build              # creates a dist/ folder with .whl and .tar.gz files
+twine upload dist/*          # uploads those files to PyPI (asks for credentials)</code></pre>
+  <p>You don't need to actually publish anything for this lesson's project &mdash; <code>pip install -e .</code> gives you the full local experience of an installed CLI tool without touching PyPI at all. But it's worth knowing that going from "works on my machine" to "installable by anyone with <code>pip install your-tool-name</code>" is genuinely just those two commands once your <code>pyproject.toml</code> is in good shape.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-expert" data-lesson="lesson-7">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: package the Lesson 4 tool as a real CLI command</h2>
+    <p>Take the <code>repo_cache.py</code> tool you built in Lesson 4 and turn it into a properly packaged, installable command-line tool using everything from this lesson: a <code>src/</code> layout, a <code>pyproject.toml</code> with a console-script entry point, and an editable install.</p>
+    <p>Create this folder structure (starting from an empty directory, e.g. <code>repo-cache-tool/</code>):</p>
+    <pre><code>repo-cache-tool/
+├── pyproject.toml
+└── src/
+    └── repo_cache_tool/
+        ├── __init__.py
+        └── cli.py</code></pre>
+    <p><code>pyproject.toml</code> &mdash; fill in the <code>TODO</code>s:</p>
+    <pre><code>[build-system]
+requires = ["setuptools&gt;=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo-cache-tool"
+version = "0.1.0"
+description = "Fetches and caches GitHub repo info in a local SQLite database"
+requires-python = "&gt;=3.9"
+
+[project.scripts]
+# TODO: define an entry point named "repo-cache" that points to the
+# main() function inside src/repo_cache_tool/cli.py
+# format: command-name = "package_name.module:function_name"</code></pre>
+    <p><code>src/repo_cache_tool/__init__.py</code> can be empty &mdash; its presence is what makes the folder a proper importable package.</p>
+    <p><code>src/repo_cache_tool/cli.py</code> &mdash; move your Lesson 4 logic here (or use this trimmed version) and make sure everything runs inside a <code>main()</code> function so the entry point has something to call:</p>
+    <pre><code>import json
+import sqlite3
+import sys
+import urllib.request
+
+DB_FILE = "repo_cache.db"
+FALLBACK_SAMPLE = {
+    "full_name": "python/cpython",
+    "stargazers_count": 64000,
+    "description": "offline fallback sample",
+}
+
+
+def fetch_from_api(repo):
+    url = f"https://api.github.com/repos/{repo}"
+    request = urllib.request.Request(url, headers={"User-Agent": "python-learning-hub"})
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return dict(FALLBACK_SAMPLE, full_name=repo)
+
+
+def init_db(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS repos (
+            full_name TEXT PRIMARY KEY,
+            stargazers_count INTEGER,
+            description TEXT
+        )
+    """)
+    conn.commit()
+
+
+def main():
+    # TODO: this is the function your pyproject.toml entry point calls.
+    # Reuse your Lesson 4 logic: read sys.argv for a repo name and an
+    # optional --cache flag, connect to sqlite3, init the table, then
+    # either fetch+cache or read from cache, and print the result.
+    pass
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+    <p>Once the files are in place, run <code>pip install -e .</code> from inside <code>repo-cache-tool/</code> (ideally inside a virtual environment). If it installs cleanly, you should be able to run <code>repo-cache python/cpython</code> directly from your terminal &mdash; as a real command, not <code>python something.py</code> &mdash; from any directory.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>The entry point line is <code>repo-cache = "repo_cache_tool.cli:main"</code>. Note the package/module path uses dots (<code>repo_cache_tool.cli</code>) matching the folder structure under <code>src/</code>, and a colon before the function name.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>After <code>pip install -e .</code> succeeds, running <code>repo-cache python/cpython</code> should print a fetched (or fallback) result exactly like the Lesson 4 script did, and running it again with <code>--cache</code> appended should read from <code>repo_cache.db</code> in whatever directory you ran it from. If the command isn't found after installing, double-check you're in the same virtual environment/Python install where you ran <code>pip install -e .</code>, and that <code>__init__.py</code> exists (even empty) inside <code>src/repo_cache_tool/</code>.</p>
+    </details>
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-expert" data-lesson="lesson-7">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-6-performance-and-profiling.html">&larr; Previous: Performance &amp; Profiling</a>
+    <a href="lesson-8-capstone-ship-a-tool.html">Next: Capstone: Ship a Real Tool &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

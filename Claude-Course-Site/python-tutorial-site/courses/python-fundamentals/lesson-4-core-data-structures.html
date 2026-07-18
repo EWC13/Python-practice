@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4: Core Data Structures &mdash; Python Fundamentals</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Fundamentals</a></p>
+  <h1>Lesson 4: Core Data Structures</h1>
+  <p class="subtitle">Single variables can only hold one value at a time. This lesson covers the four built-in collections Python gives you for holding groups of values: lists, tuples, dictionaries, and sets.</p>
+
+  <h2>Lists</h2>
+  <p>A <strong>list</strong> is an ordered, mutable (changeable) collection of values, written with square brackets:</p>
+  <pre><code>fruits = ["apple", "banana", "cherry"]
+print(fruits)          # ['apple', 'banana', 'cherry']
+print(len(fruits))     # 3</code></pre>
+  <p>Access individual items by their position &mdash; their <strong>index</strong> &mdash; starting from <code>0</code>:</p>
+  <pre><code>print(fruits[0])    # "apple"
+print(fruits[2])    # "cherry"
+print(fruits[-1])   # "cherry" -- negative indexes count from the end</code></pre>
+  <p><strong>Slicing</strong> pulls out a sub-list using <code>list[start:stop]</code>, where <code>stop</code> is excluded, same as <code>range()</code>:</p>
+  <pre><code>numbers = [10, 20, 30, 40, 50]
+print(numbers[1:3])    # [20, 30]
+print(numbers[:2])     # [10, 20]  -- omit start to begin at 0
+print(numbers[2:])     # [30, 40, 50]  -- omit stop to go to the end</code></pre>
+  <p>Lists are <strong>mutable</strong>, meaning you can change them in place after creating them:</p>
+  <pre><code>fruits.append("date")      # add to the end -&gt; ['apple', 'banana', 'cherry', 'date']
+fruits[0] = "avocado"       # replace an item -&gt; ['avocado', 'banana', 'cherry', 'date']
+fruits.remove("banana")     # remove by value -&gt; ['avocado', 'cherry', 'date']
+fruits.sort()                # sorts in place, alphabetically here</code></pre>
+  <p>You loop over a list directly with <code>for</code> &mdash; no need for <code>range()</code> or manual indexing:</p>
+  <pre><code>for fruit in fruits:
+    print(fruit)</code></pre>
+
+  <h2>Tuples</h2>
+  <p>A <strong>tuple</strong> looks and behaves like a list, but is written with parentheses and is <strong>immutable</strong> &mdash; once created, it can't be changed:</p>
+  <pre><code>point = (3, 4)
+print(point[0])   # 3
+point[0] = 5       # TypeError! tuples can't be modified</code></pre>
+  <p>Why use a tuple instead of a list? Immutability is a feature, not a limitation: it signals "this data shouldn't change" and lets you safely use tuples in places lists aren't allowed, like as dictionary keys (more on dictionaries below). Tuples are also commonly used for a fixed, known-size grouping of related values, e.g. an (x, y) coordinate pair or an (r, g, b) color.</p>
+
+  <h2>Dictionaries</h2>
+  <p>A <strong>dictionary</strong> (<code>dict</code>) stores <strong>key-value pairs</strong> &mdash; instead of looking items up by numeric position, you look them up by a key you choose:</p>
+  <pre><code>person = {"name": "Ada", "age": 36, "job": "Programmer"}
+print(person["name"])    # "Ada"
+person["age"] = 37         # update an existing key
+person["city"] = "London"  # add a new key</code></pre>
+  <p>Accessing a key that doesn't exist with square brackets raises a <code>KeyError</code>. The <code>.get()</code> method is a safer alternative that returns <code>None</code> (or a default you specify) instead of crashing:</p>
+  <pre><code>print(person.get("email"))            # None -- no error
+print(person.get("email", "n/a"))     # "n/a" -- custom default</code></pre>
+  <p>Loop over a dictionary's keys, values, or both with <code>.items()</code>:</p>
+  <pre><code>for key in person:                     # loops over keys
+    print(key)
+
+for key, value in person.items():      # loops over key-value pairs
+    print(key, "-&gt;", value)</code></pre>
+
+  <h2>Sets</h2>
+  <p>A <strong>set</strong> is an unordered collection of <strong>unique</strong> values &mdash; duplicates are automatically dropped:</p>
+  <pre><code>numbers = {1, 2, 2, 3, 3, 3}
+print(numbers)    # {1, 2, 3}
+
+colors = set(["red", "green", "red", "blue"])
+print(colors)      # {'red', 'green', 'blue'} (order not guaranteed)</code></pre>
+  <p>Sets are ideal when you care about membership and uniqueness rather than order, and support the mathematical set operations you'd expect:</p>
+  <pre><code>a = {1, 2, 3}
+b = {2, 3, 4}
+print(a | b)    # {1, 2, 3, 4}  union
+print(a &amp; b)    # {2, 3}        intersection
+print(a - b)    # {1}           difference
+print(3 in a)   # True          fast membership check</code></pre>
+
+  <h2>Choosing the right one</h2>
+  <ul>
+    <li>Need an ordered, changeable sequence? Use a <strong>list</strong>.</li>
+    <li>Need an ordered sequence that shouldn't change? Use a <strong>tuple</strong>.</li>
+    <li>Need to look things up by name/key instead of position? Use a <strong>dict</strong>.</li>
+    <li>Need to guarantee uniqueness or do set math? Use a <strong>set</strong>.</li>
+  </ul>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-fundamentals" data-lesson="lesson-4">Mark lesson as read</button>
+  </div>
+
+  <div class="overview-box">
+    <h2>Overview check: pick the structure</h2>
+    <p>For each scenario, decide which of list / tuple / dict / set fits best, and why:</p>
+    <ol>
+      <li>Storing a student's name mapped to their grade.</li>
+      <li>Storing the days of the week in order, which will never change.</li>
+      <li>Storing a shopping cart where items can be added, removed, or reordered.</li>
+      <li>Storing the set of unique visitors to a website today, where you only care whether someone visited, not how many times.</li>
+    </ol>
+    <details>
+      <summary>Hint 1</summary>
+      <p>Ask two questions for each: does order matter, and does it need to change after creation? A name-to-grade mapping is a lookup problem, not an ordering problem.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>1: <code>dict</code> (name -&gt; grade lookup). 2: <code>tuple</code> (fixed, ordered, never changes). 3: <code>list</code> (ordered and mutable). 4: <code>set</code> (uniqueness is the whole point, order doesn't matter).</p>
+    </details>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Word-frequency counter</h2>
+    <p>Write a script, <code>word_frequency.py</code>, that takes a block of text, splits it into words, counts how many times each word appears, and prints the results sorted from most to least frequent.</p>
+    <pre><code># word_frequency.py
+
+text = """the quick brown fox jumps over the lazy dog
+the dog barks and the fox runs away
+the quick fox is quick"""
+
+# TODO: split text into a list of lowercase words
+#       hint: text.lower().split() splits on whitespace automatically
+words = []
+
+# TODO: build a dictionary mapping each word to how many times it appears
+#       hint: loop over `words`, and for each word:
+#         - if it's already a key in the dict, increment its count
+#         - otherwise, add it to the dict with a count of 1
+#         (dict.get(word, 0) is handy here)
+counts = {}
+
+# TODO: sort the (word, count) pairs by count, descending
+#       hint: sorted(counts.items(), key=..., reverse=True)
+#       counts.items() gives you a list of (word, count) tuples;
+#       you need a key function that picks the count out of each tuple
+sorted_counts = []
+
+# TODO: print each word and its count, one per line, most frequent first
+for word, count in sorted_counts:
+    print(word, count)</code></pre>
+    <p>Once it works, try running it on a longer piece of text, or strip punctuation before splitting (e.g. with <code>.replace(",", "")</code>) so "dog," and "dog" count as the same word.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>For building <code>counts</code>: <code>counts[word] = counts.get(word, 0) + 1</code> inside your loop handles both the "new word" and "existing word" cases in one line. For sorting, <code>key=lambda pair: pair[1]</code> tells <code>sorted()</code> to sort by the second item of each tuple (the count) instead of the first (the word). Lambdas haven't been covered yet &mdash; think of <code>lambda pair: pair[1]</code> as a tiny unnamed function that takes a tuple and returns its count.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>For the sample text, <code>"the"</code> appears 4 times, <code>"fox"</code> and <code>"quick"</code> appear 3 times each, and several words appear once. Full line: <code>sorted_counts = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)</code>. Your printed output should start with <code>the 4</code> as the first line.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-fundamentals" data-lesson="lesson-4">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-3-functions-and-scope.html">&larr; Prev: Functions &amp; Scope</a>
+    <a href="lesson-5-strings-and-text.html">Next: Strings &amp; Text Processing &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

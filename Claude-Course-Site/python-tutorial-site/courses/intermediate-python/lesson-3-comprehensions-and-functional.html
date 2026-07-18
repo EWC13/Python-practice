@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 3: Comprehensions &amp; Functional Tools &mdash; Intermediate Python</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Intermediate Python</a></p>
+  <h1>Lesson 3: Comprehensions &amp; Functional Tools</h1>
+  <p class="subtitle">Replace loop-and-append boilerplate with compact, idiomatic Python: comprehensions, <code>map</code>/<code>filter</code>/<code>lambda</code>, and sorting with a key function.</p>
+
+  <h2>From loop-and-append to list comprehensions</h2>
+  <p>A huge fraction of loops in Python code follow the same shape: start with an empty list, loop over something, optionally filter, append a transformed value. For example:</p>
+  <pre><code>squares = []
+for n in range(10):
+    squares.append(n ** 2)</code></pre>
+  <p>A <strong>list comprehension</strong> expresses this same idea in one line:</p>
+  <pre><code>squares = [n ** 2 for n in range(10)]</code></pre>
+  <p>The general shape is <code>[expression for item in iterable]</code>. You can add a condition to filter which items are included:</p>
+  <pre><code>even_squares = [n ** 2 for n in range(10) if n % 2 == 0]
+# [0, 4, 16, 36, 64]</code></pre>
+  <p>That's equivalent to:</p>
+  <pre><code>even_squares = []
+for n in range(10):
+    if n % 2 == 0:
+        even_squares.append(n ** 2)</code></pre>
+  <p>Comprehensions aren't just shorter &mdash; they're a strong signal to anyone reading your code that "this is building a new list by transforming/filtering an existing iterable," which is easier to scan than an unrolled loop.</p>
+
+  <h2>Dict and set comprehensions</h2>
+  <p>The same syntax works for dicts and sets, just with different brackets:</p>
+  <pre><code># Dict comprehension: {key_expr: value_expr for item in iterable}
+prices = {"apple": 1.20, "banana": 0.50, "cherry": 3.00}
+discounted = {name: round(price * 0.9, 2) for name, price in prices.items()}
+# {'apple': 1.08, 'banana': 0.45, 'cherry': 2.7}
+
+# Set comprehension: {expr for item in iterable}
+words = ["hi", "Hi", "HELLO", "hello"]
+unique_lower = {w.lower() for w in words}
+# {'hi', 'hello'}</code></pre>
+
+  <h2><code>map()</code> and <code>filter()</code></h2>
+  <p><code>map(function, iterable)</code> applies a function to every item and returns an iterator of the results. <code>filter(function, iterable)</code> keeps only the items for which the function returns a truthy value. Both are lazy &mdash; wrap them in <code>list(...)</code> to see the results right away.</p>
+  <pre><code>nums = [1, 2, 3, 4, 5]
+
+doubled = list(map(lambda n: n * 2, nums))
+# [2, 4, 6, 8, 10]
+
+evens = list(filter(lambda n: n % 2 == 0, nums))
+# [2, 4]</code></pre>
+  <p>A <strong>lambda</strong> is a small anonymous function &mdash; <code>lambda n: n * 2</code> is equivalent to writing a full <code>def double(n): return n * 2</code>, just inline and without a name. Lambdas are limited to a single expression (no statements, no multiple lines), which keeps them appropriate only for quick, throwaway logic.</p>
+  <p>In modern idiomatic Python, comprehensions are generally preferred over <code>map</code>/<code>filter</code> for readability &mdash; <code>[n * 2 for n in nums]</code> reads more naturally than <code>list(map(lambda n: n * 2, nums))</code>. Still, <code>map</code> and <code>filter</code> show up often enough (and combine well with named functions, not just lambdas) that you should be comfortable reading and writing both styles.</p>
+
+  <h2>Sorting with <code>key=</code></h2>
+  <p><code>sorted(iterable, key=function)</code> sorts by whatever the key function returns for each item, rather than the items themselves. This is how you sort complex data without writing a custom comparison from scratch.</p>
+  <pre><code>people = [
+    {"name": "Alice", "age": 30},
+    {"name": "Bob", "age": 25},
+    {"name": "Cy", "age": 40},
+]
+
+by_age = sorted(people, key=lambda p: p["age"])
+# [{'name': 'Bob', 'age': 25}, {'name': 'Alice', 'age': 30}, {'name': 'Cy', 'age': 40}]
+
+by_name_length = sorted(people, key=lambda p: len(p["name"]))
+# sorts 'Cy' (2 chars) before 'Bob'/'Alice'
+
+# Descending order
+oldest_first = sorted(people, key=lambda p: p["age"], reverse=True)</code></pre>
+  <p><code>key=</code> is called once per item to compute a sort value, and Python sorts based on those values &mdash; the original items are what end up in the result, just reordered. This same <code>key=</code> pattern also works with <code>min()</code> and <code>max()</code>.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="intermediate-python" data-lesson="lesson-3">Mark lesson as read</button>
+  </div>
+
+  <div class="overview-box">
+    <h2>Overview check: pick the right tool</h2>
+    <p>For each task, name which tool you'd reach for (list/dict/set comprehension, <code>map</code>, <code>filter</code>, or <code>sorted</code> with <code>key=</code>) &mdash; more than one can be defensible, just justify your pick in a sentence.</p>
+    <ol>
+      <li>Turning a list of Celsius temperatures into a list of Fahrenheit temperatures.</li>
+      <li>Keeping only the strings in a list that are longer than 5 characters.</li>
+      <li>Building a lookup dict of <code>{username: user_id}</code> from a list of user objects.</li>
+      <li>Ordering a list of products by price, cheapest first.</li>
+    </ol>
+    <details>
+      <summary>Hint</summary>
+      <p>1 is a transform &rarr; comprehension or <code>map</code>. 2 is a filter &rarr; comprehension with an <code>if</code>, or <code>filter</code>. 3 needs key/value pairs &rarr; dict comprehension. 4 needs reordering, not transforming &rarr; <code>sorted(..., key=...)</code>.</p>
+    </details>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Data-cleaning pipeline</h2>
+    <p>You've been handed a list of messy user records &mdash; inconsistent casing, stray whitespace, and some invalid entries. Clean it up using comprehensions and <code>map</code>/<code>filter</code>/<code>lambda</code>.</p>
+    <pre><code>raw_records = [
+    {"name": "  Alice Smith ", "email": "ALICE@Example.com", "age": "30"},
+    {"name": "bob jones", "email": "bob@example.com", "age": "25"},
+    {"name": "", "email": "noemail@example.com", "age": "22"},          # invalid: blank name
+    {"name": "Cy Wu", "email": "not-an-email", "age": "40"},             # invalid: no "@" in email
+    {"name": "  Dana Lee", "email": "DANA@example.com  ", "age": "abc"}, # invalid: age not a number
+    {"name": "Evan Ng", "email": "evan@example.com", "age": "35"},
+]
+
+def is_valid(record):
+    # TODO: return False if name is blank/whitespace-only,
+    #       if "@" is not in email, or if age can't be converted to int.
+    #       Otherwise return True.
+    pass
+
+def clean(record):
+    # TODO: return a NEW dict with:
+    #   "name"  -> title-cased, whitespace-stripped (e.g. "alice smith" -> "Alice Smith")
+    #   "email" -> lowercased, whitespace-stripped
+    #   "age"   -> converted to an int
+    pass
+
+# TODO: use filter() (or a comprehension with an `if`) with is_valid
+#       to drop the bad records, THEN use map() (or a comprehension)
+#       with clean to transform the survivors. Store the result in `cleaned`.
+cleaned = None
+
+for record in cleaned:
+    print(record)
+
+# TODO: using `cleaned`, build `by_age`, a list of the same records
+#       sorted by age ascending, using sorted() with a key=.
+by_age = None
+print(by_age)</code></pre>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>record["name"].strip()</code> removes leading/trailing whitespace; chain <code>.title()</code> onto it for title case. A blank/whitespace-only name means <code>record["name"].strip() == ""</code>. For the age check, try converting with <code>int(record["age"])</code> inside a <code>try</code>/<code>except ValueError</code> inside <code>is_valid</code>, returning <code>False</code> on failure.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>After filtering, 3 of the 6 records should survive (the blank name, the bad email, and the non-numeric age records should all be dropped). The cleaned/sorted output should read youngest to oldest: Bob Jones (25), Alice Smith (30), Evan Ng (35) &mdash; 3 records in the <code>cleaned</code> loop and 3 in <code>by_age</code>.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="intermediate-python" data-lesson="lesson-3">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-2-oop-inheritance-and-dunders.html">&larr; Prev: Inheritance &amp; Dunder Methods</a>
+    <a href="lesson-4-iterators-and-generators.html">Next: Iterators &amp; Generators &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

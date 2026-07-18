@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5: Metaprogramming &mdash; Python Expert</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Expert</a></p>
+  <h1>Lesson 5: Metaprogramming</h1>
+  <p class="subtitle">Code that shapes other code: decorators with arguments, descriptors (the machinery behind <code>@property</code>), and a peek at metaclasses.</p>
+
+  <h2>Recap: plain decorators</h2>
+  <p>You've already used simple decorators &mdash; a function that wraps another function to add behavior:</p>
+  <pre><code>def log_calls(func):
+    def wrapper(*args, **kwargs):
+        print(f"Calling {func.__name__}")
+        return func(*args, **kwargs)
+    return wrapper
+
+@log_calls
+def greet(name):
+    print(f"Hello, {name}")</code></pre>
+  <p>This lesson goes one level deeper: decorators that take <em>their own</em> arguments, decorators applied to whole classes, and the lower-level protocol (descriptors) that many decorators and language features are actually built on.</p>
+
+  <h2>Decorator factories: decorators that take arguments</h2>
+  <p>When you write <code>@retry(times=3)</code>, <code>retry(times=3)</code> runs first and must itself return a decorator (a function that takes <code>func</code>). That's three levels of nested functions: the factory, the decorator it returns, and the wrapper that decorator returns.</p>
+  <pre><code>import functools
+
+def retry(times):
+    """Decorator FACTORY &mdash; called with arguments, returns a real decorator."""
+    def decorator(func):
+        @functools.wraps(func)  # preserves func.__name__, docstring, etc.
+        def wrapper(*args, **kwargs):
+            last_exception = None
+            for attempt in range(1, times + 1):
+                try:
+                    return func(*args, **kwargs)
+                except Exception as exc:
+                    last_exception = exc
+                    print(f"  attempt {attempt} failed: {exc}")
+            raise last_exception
+        return wrapper
+    return decorator
+
+@retry(times=3)
+def flaky_call():
+    import random
+    if random.random() &lt; 0.7:
+        raise ValueError("simulated failure")
+    return "success"</code></pre>
+  <p><code>@functools.wraps(func)</code> is a small but important detail: without it, <code>wrapper</code> would replace <code>flaky_call</code>'s name, docstring, and metadata with its own, which breaks introspection, debugging, and tools that inspect function signatures. Always use it when writing a decorator's inner wrapper.</p>
+
+  <h2>Class decorators</h2>
+  <p>Decorators aren't limited to functions &mdash; a decorator can take a class and return a modified (or entirely different) class, which is handy for adding behavior to many classes without repeating code in every one of them.</p>
+  <pre><code>def add_repr(cls):
+    """Adds a generic __repr__ based on the object's __dict__."""
+    def __repr__(self):
+        fields = ", ".join(f"{k}={v!r}" for k, v in self.__dict__.items())
+        return f"{cls.__name__}({fields})"
+    cls.__repr__ = __repr__
+    return cls
+
+@add_repr
+class Point:
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+
+print(Point(1, 2))  # Point(x=1, y=2)</code></pre>
+  <p>This is a lighter-weight alternative to inheritance or mixins when all you need to do is bolt one small piece of behavior onto a class.</p>
+
+  <h2>Descriptors: what <code>@property</code> is built on</h2>
+  <p>A <strong>descriptor</strong> is any object that defines <code>__get__</code> (and optionally <code>__set__</code>/<code>__delete__</code>) and is stored as a class attribute. When you access that attribute on an instance, Python calls the descriptor's methods instead of just returning the stored value directly. This is the actual mechanism behind <code>@property</code>, and understanding it demystifies a lot of "magic" Python behavior.</p>
+  <pre><code>class PositiveNumber:
+    """A reusable descriptor: enforces value &gt; 0 on any attribute it's assigned to."""
+    def __set_name__(self, owner, name):
+        self.name = "_" + name
+
+    def __get__(self, instance, owner):
+        if instance is None:
+            return self
+        return getattr(instance, self.name)
+
+    def __set__(self, instance, value):
+        if value &lt;= 0:
+            raise ValueError(f"{self.name[1:]} must be positive, got {value}")
+        setattr(instance, self.name, value)
+
+class Account:
+    balance = PositiveNumber()  # descriptor instance, shared at the class level
+
+    def __init__(self, balance):
+        self.balance = balance  # triggers PositiveNumber.__set__
+
+a = Account(100)
+print(a.balance)     # triggers PositiveNumber.__get__ -> 100
+a.balance = -5        # raises ValueError: balance must be positive, got -5</code></pre>
+  <p>Every attribute access on <code>a.balance</code> is quietly routed through <code>__get__</code>/<code>__set__</code>. <code>@property</code> is really just a convenient, built-in descriptor that wraps a getter/setter function pair for you &mdash; writing a custom descriptor like <code>PositiveNumber</code> is worth it specifically when you want to <em>reuse</em> the same validation logic across multiple attributes or classes, which a one-off <code>@property</code> can't easily do.</p>
+
+  <h2>Metaclasses: a light introduction</h2>
+  <p>Just as a class is a blueprint for creating instances, a <strong>metaclass</strong> is a blueprint for creating classes &mdash; it controls what happens when a <code>class</code> statement runs. Every class's default metaclass is <code>type</code>, and in fact <code>type</code> can create classes directly:</p>
+  <pre><code>MyClass = type("MyClass", (object,), {"greeting": "hi"})
+print(MyClass().greeting)  # hi &mdash; identical to a normal class definition</code></pre>
+  <p>You can define a custom metaclass by subclassing <code>type</code> and overriding <code>__new__</code> or <code>__init__</code>, which lets you inspect or modify a class's attributes at the moment it's <em>defined</em>, not when an instance is created:</p>
+  <pre><code>class UpperAttrMeta(type):
+    def __new__(mcs, name, bases, namespace):
+        upper_namespace = {
+            (key.upper() if not key.startswith("__") else key): value
+            for key, value in namespace.items()
+        }
+        return super().__new__(mcs, name, bases, upper_namespace)
+
+class Example(metaclass=UpperAttrMeta):
+    greeting = "hi"
+
+print(Example.GREETING)  # hi &mdash; the attribute name was uppercased at class-creation time</code></pre>
+  <p><strong>In practice, you will rarely need to write a metaclass.</strong> The vast majority of what metaclasses are used for &mdash; validating class definitions, registering subclasses, injecting attributes &mdash; is better handled with class decorators or <code>__init_subclass__</code> (a hook that runs whenever a subclass is created, without the extra layer of a metaclass). Frameworks like Django's ORM use metaclasses internally, which is why it's worth recognizing the syntax, but reaching for one in application code is a rare, deliberate choice, not a default.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-expert" data-lesson="lesson-5">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: a <code>@validate_types</code> decorator</h2>
+    <p>Build a decorator factory that validates a function's arguments against its type annotations, raising <code>TypeError</code> with a clear message when a caller passes the wrong type. This combines everything from the lesson: it's a decorator that inspects <code>__annotations__</code> and wraps the call.</p>
+    <p>Starter code &mdash; save as <code>validate.py</code>:</p>
+    <pre><code>import functools
+
+
+def validate_types(func):
+    """Decorator: checks each argument against func's type annotations.
+
+    Raises TypeError if an argument doesn't match its annotated type.
+    Arguments with no annotation are not checked.
+    """
+    annotations = func.__annotations__
+
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        # func.__code__.co_varnames gives parameter names in order;
+        # this pairs positional args with their parameter names.
+        arg_names = func.__code__.co_varnames[: func.__code__.co_argcount]
+        bound = dict(zip(arg_names, args))
+        bound.update(kwargs)
+
+        for name, value in bound.items():
+            expected_type = annotations.get(name)
+            if expected_type is None:
+                continue
+            # TODO: if `value` is not an instance of `expected_type`,
+            # raise TypeError with a message like:
+            # "greet() argument 'name' must be str, got int"
+            pass
+
+        return func(*args, **kwargs)
+
+    return wrapper
+
+
+@validate_types
+def greet(name: str, times: int) -> str:
+    return (name + " ") * times
+
+
+if __name__ == "__main__":
+    print(greet("Ada", 3))          # should succeed: "Ada Ada Ada "
+
+    try:
+        greet("Ada", "three")        # wrong type for `times`
+    except TypeError as exc:
+        print("Caught expected error:", exc)
+
+    try:
+        greet(123, 3)                 # wrong type for `name`
+    except TypeError as exc:
+        print("Caught expected error:", exc)
+
+    print(greet(name="Grace", times=2))  # keyword args should also be validated</code></pre>
+    <p>Fill in the <code>TODO</code> using <code>isinstance(value, expected_type)</code>, then run <code>python validate.py</code>. You should see one successful call, two caught <code>TypeError</code>s with readable messages, and one more successful call using keyword arguments. As a stretch goal, make the check also work when <code>expected_type</code> is a tuple of types (e.g. supporting <code>int | float</code> style flexibility via <code>isinstance(value, (int, float))</code>).</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>The check is exactly <code>if not isinstance(value, expected_type): raise TypeError(...)</code>. Build the message with an f-string using <code>func.__name__</code>, <code>name</code>, <code>expected_type.__name__</code>, and <code>type(value).__name__</code>.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Expected output: <code>Ada Ada Ada </code> printed first, then two lines each starting with <code>Caught expected error:</code> followed by messages like <code>greet() argument 'times' must be int, got str</code> and <code>greet() argument 'name' must be str, got int</code>, then finally <code>Grace Grace </code> printed last. If keyword-only validation isn't triggering, double check that <code>bound.update(kwargs)</code> runs after the positional zip so both argument styles are covered.</p>
+    </details>
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-expert" data-lesson="lesson-5">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-4-apis-and-databases.html">&larr; Previous: APIs &amp; Databases</a>
+    <a href="lesson-6-performance-and-profiling.html">Next: Performance &amp; Profiling &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

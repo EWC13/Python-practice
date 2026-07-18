@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Expert — Python Learning Hub</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <h1>Python Expert</h1>
+  <p class="subtitle">The skills that separate hobbyists from professionals. Eight lessons covering design patterns, concurrency (threading and asyncio), APIs and databases, metaprogramming, performance profiling, and packaging & shipping a real tool. Complete <a href="../intermediate-python/index.html">Intermediate Python</a> first.</p>
+
+  <div class="progress-track">
+    <div class="progress-fill" id="course-progress-fill" style="width: 0%"></div>
+  </div>
+  <div class="progress-label" id="course-progress-label">0% complete</div>
+
+  <h2>Lessons</h2>
+  <ul class="lesson-list">
+    <li data-lesson="lesson-1">
+      <a href="lesson-1-design-patterns.html">1. Design Patterns</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-2">
+      <a href="lesson-2-concurrency-threading.html">2. Concurrency I: Threading &amp; Multiprocessing</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-3">
+      <a href="lesson-3-concurrency-asyncio.html">3. Concurrency II: Asyncio</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-4">
+      <a href="lesson-4-apis-and-databases.html">4. APIs &amp; Databases</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-5">
+      <a href="lesson-5-metaprogramming.html">5. Metaprogramming</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-6">
+      <a href="lesson-6-performance-and-profiling.html">6. Performance &amp; Profiling</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-7">
+      <a href="lesson-7-packaging-and-distribution.html">7. Packaging &amp; Distribution</a>
+      <span class="lesson-status"></span>
+    </li>
+    <li data-lesson="lesson-8">
+      <a href="lesson-8-capstone-ship-a-tool.html">8. Capstone: Ship a Real Tool</a>
+      <span class="lesson-status"></span>
+    </li>
+  </ul>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>
+  renderNav('../../');
+
+  var lessonIds = ['lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lesson-7', 'lesson-8'];
+  var progress = getCourseProgress('python-expert', lessonIds);
+  document.getElementById('course-progress-fill').style.width = progress.percent + '%';
+  document.getElementById('course-progress-label').textContent =
+    progress.percent + '% complete — ' +
+    progress.completedLessons + '/' + progress.totalLessons + ' lessons read, ' +
+    progress.completedProjects + '/' + progress.totalLessons + ' projects done';
+
+  document.querySelectorAll('.lesson-list li').forEach(function (li) {
+    var id = li.getAttribute('data-lesson');
+    var lessonDone = isComplete('python-expert', id, 'lesson');
+    var projectDone = isComplete('python-expert', id, 'project');
+    var span = li.querySelector('.lesson-status');
+    if (lessonDone && projectDone) {
+      span.textContent = '✓ Complete';
+      span.classList.add('done');
+    } else if (lessonDone) {
+      span.textContent = 'Lesson read';
+    } else {
+      span.textContent = 'Not started';
+    }
+  });
+</script>
+
+</body>
+</html>

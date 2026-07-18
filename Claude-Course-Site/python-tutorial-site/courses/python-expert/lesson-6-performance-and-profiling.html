@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6: Performance &amp; Profiling &mdash; Python Expert</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Expert</a></p>
+  <h1>Lesson 6: Performance &amp; Profiling</h1>
+  <p class="subtitle">Stop guessing where your code is slow &mdash; measure it, then fix the part that actually matters.</p>
+
+  <h2>Rule one: measure before you optimize</h2>
+  <p>The most common performance mistake isn't picking a bad algorithm &mdash; it's optimizing the wrong part of the program. Intuition about "what's slow" is frequently wrong, especially in a language with as much going on under the hood as Python. Before changing anything for performance reasons, measure. This lesson covers two levels of measurement: <code>timeit</code> for small, focused benchmarks, and <code>cProfile</code> for finding hot spots across an entire function or program.</p>
+
+  <h2><code>timeit</code>: microbenchmarks</h2>
+  <p><code>timeit</code> runs a snippet of code many times and reports how long it took, averaging away noise from other things happening on your machine. It's ideal for comparing two small alternatives head-to-head.</p>
+  <pre><code>import timeit
+
+# Comparing list comprehension vs. a manual loop with .append()
+comprehension_time = timeit.timeit(
+    "[x * x for x in range(1000)]",
+    number=10_000,
+)
+loop_time = timeit.timeit(
+    """
+result = []
+for x in range(1000):
+    result.append(x * x)
+""",
+    number=10_000,
+)
+print(f"Comprehension: {comprehension_time:.3f}s")
+print(f"Manual loop:   {loop_time:.3f}s")</code></pre>
+  <p>From the command line, <code>python -m timeit "'-'.join(str(n) for n in range(100))"</code> is a quick way to benchmark a single expression without writing a script at all.</p>
+
+  <h2><code>cProfile</code>: whole-program profiling</h2>
+  <p>When you don't know <em>which</em> function is slow &mdash; you just know the program as a whole is slow &mdash; <code>cProfile</code> instruments every function call and reports how much time was spent where.</p>
+  <pre><code>import cProfile
+import pstats
+
+def slow_function():
+    total = 0
+    for i in range(1_000_000):
+        total += i
+    return total
+
+profiler = cProfile.Profile()
+profiler.enable()
+slow_function()
+profiler.disable()
+
+stats = pstats.Stats(profiler).sort_stats("cumulative")
+stats.print_stats(10)  # top 10 functions by cumulative time</code></pre>
+  <p>Or, even simpler, from the command line against a whole script: <code>python -m cProfile -s cumulative my_script.py</code>. Read the output for <strong>cumulative time</strong> (time in that function plus everything it called) and <strong>ncalls</strong> (how many times it was called) &mdash; a function that's individually fast but called a million times can dominate total runtime just as easily as one slow call.</p>
+
+  <h2>Big-O intuition</h2>
+  <p>Big-O notation describes how an algorithm's work grows as input size <code>n</code> grows. You don't need to formally derive it for everyday code, but you should recognize the common cases and feel their difference viscerally:</p>
+  <ul>
+    <li><strong>O(1)</strong> &mdash; constant time: dict/set lookup by key, list index access.</li>
+    <li><strong>O(log n)</strong> &mdash; e.g. binary search; barely grows even as <code>n</code> gets huge.</li>
+    <li><strong>O(n)</strong> &mdash; linear: a single pass over a list, e.g. <code>sum(list)</code> or a plain loop.</li>
+    <li><strong>O(n log n)</strong> &mdash; typical of good sorting algorithms, e.g. Python's built-in <code>sorted()</code>.</li>
+    <li><strong>O(n&sup2;)</strong> &mdash; quadratic: a loop inside a loop over the same data, e.g. checking every pair of items, or (the classic trap) doing <code>x in some_list</code> inside a loop over <code>n</code> items, since <code>in</code> on a list is itself O(n).</li>
+  </ul>
+  <p>The gap between O(n) and O(n&sup2;) is invisible at <code>n = 10</code> and catastrophic at <code>n = 100,000</code>. That's why an approach that "seemed fine in testing" can grind to a halt in production once real data volumes show up &mdash; the small test data hid an O(n&sup2;) growth curve.</p>
+
+  <h2>The most common fix: use a set or dict for membership checks</h2>
+  <p>Checking <code>value in my_list</code> scans the list from the start until it finds a match &mdash; O(n) per check. Checking <code>value in my_set</code> or <code>value in my_dict</code> uses hashing to jump almost straight to the answer &mdash; O(1) per check, on average. If you're checking membership repeatedly (especially inside a loop), converting the collection you're checking against to a <code>set</code> once, up front, is one of the highest-value, lowest-effort optimizations in Python.</p>
+  <pre><code># O(n) per check, O(n^2) total in a loop over n items
+allowed = ["red", "green", "blue", ...]  # imagine this has 10,000 entries
+matches = [item for item in items if item.color in allowed]  # slow
+
+# O(1) per check, O(n) total &mdash; same logic, one extra line
+allowed_set = set(allowed)
+matches = [item for item in items if item.color in allowed_set]  # fast</code></pre>
+  <p>Other common wins: avoid repeated string concatenation with <code>+=</code> in a loop (each one creates a new string; build a list and <code>"".join(list)</code> once instead), avoid recomputing something inside a loop that doesn't change between iterations (hoist it out), and prefer built-in functions (<code>sum()</code>, <code>sorted()</code>, list comprehensions) over hand-written loops where possible &mdash; they're implemented in C and are typically faster than the equivalent pure-Python loop.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-expert" data-lesson="lesson-6">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: profile it, then fix it</h2>
+    <p>You're given a deliberately slow function that finds all "suspicious" order IDs &mdash; ones present in a large blocklist &mdash; using a list for the blocklist. You'll measure how slow it is, rewrite it to use a set, and confirm the speedup with real numbers.</p>
+    <p>Starter code &mdash; save as <code>slow_check.py</code>:</p>
+    <pre><code>import time
+
+# Simulate a large blocklist and a batch of orders to check.
+BLOCKLIST = [f"ORD-{i}" for i in range(0, 200_000, 2)]   # 100,000 blocked IDs
+ORDERS = [f"ORD-{i}" for i in range(0, 20_000)]            # 20,000 orders to check
+
+
+def find_suspicious_orders_slow(orders, blocklist):
+    """Deliberately slow: `in` on a LIST is O(n) per check, O(n*m) total."""
+    suspicious = []
+    for order_id in orders:
+        if order_id in blocklist:  # O(n) scan of the list, every single time
+            suspicious.append(order_id)
+    return suspicious
+
+
+def find_suspicious_orders_fast(orders, blocklist):
+    # TODO: convert `blocklist` to a set ONCE, outside the loop, then loop
+    # over `orders` checking membership against the set instead of the list.
+    # Should return the same result as the slow version, just much faster.
+    pass
+
+
+if __name__ == "__main__":
+    start = time.perf_counter()
+    slow_result = find_suspicious_orders_slow(ORDERS, BLOCKLIST)
+    slow_time = time.perf_counter() - start
+    print(f"Slow (list):  {slow_time:.3f}s, found {len(slow_result)} matches")
+
+    start = time.perf_counter()
+    fast_result = find_suspicious_orders_fast(ORDERS, BLOCKLIST)
+    fast_time = time.perf_counter() - start
+    print(f"Fast (set):   {fast_time:.3f}s, found {len(fast_result)} matches")
+
+    assert slow_result == fast_result, "Results should match!"
+    print(f"Speedup: {slow_time / fast_time:.0f}x")</code></pre>
+    <p>First, before fixing anything, profile the slow version to see the cost for yourself: run <code>python -m cProfile -s cumulative slow_check.py</code> (it'll run both functions, but focus on the time difference in the printed output between the two calls, plus the wall-clock print statements). Then fill in the <code>TODO</code> and re-run <code>python slow_check.py</code> directly to see the speedup number. The two result lists must come out identical &mdash; the <code>assert</code> will fail loudly if your fast version's logic is wrong.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>find_suspicious_orders_fast</code> should be nearly identical to the slow version, with exactly one change: <code>blocklist_set = set(blocklist)</code> computed once before the loop, and the loop checks <code>if order_id in blocklist_set:</code> instead of <code>if order_id in blocklist:</code>.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Exact timings vary by machine, but expect something like <code>Slow (list): 2.5s</code> vs. <code>Fast (set): 0.01s</code> &mdash; a speedup of 100-300x is typical for this input size, since the slow version is doing roughly 20,000 &times; 100,000 = 2 billion element comparisons in the worst case, while the fast version does 20,000 O(1) hash lookups. Both should report <code>found 10000 matches</code> (every even-numbered order ID up to 20,000 is in the blocklist).</p>
+    </details>
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-expert" data-lesson="lesson-6">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-5-metaprogramming.html">&larr; Previous: Metaprogramming</a>
+    <a href="lesson-7-packaging-and-distribution.html">Next: Packaging &amp; Distribution &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

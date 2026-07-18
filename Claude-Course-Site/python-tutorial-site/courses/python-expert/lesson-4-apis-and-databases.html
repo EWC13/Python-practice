@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 4: APIs &amp; Databases &mdash; Python Expert</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Expert</a></p>
+  <h1>Lesson 4: APIs &amp; Databases</h1>
+  <p class="subtitle">Talking to the outside world over HTTP, and giving your programs real persistence with SQLite &mdash; the two skills that turn a script into a tool.</p>
+
+  <h2>REST APIs in a nutshell</h2>
+  <p>A REST API exposes data and actions over HTTP using a small set of verbs: <code>GET</code> (fetch something), <code>POST</code> (create something), <code>PUT</code>/<code>PATCH</code> (update something), <code>DELETE</code> (remove something). Most modern APIs exchange data as <strong>JSON</strong>: a request goes out, a response comes back with a status code (200 for success, 404 for not found, 401/403 for auth problems, 500 for server errors) and usually a JSON body you parse with the <code>json</code> module.</p>
+  <p>You've already used <code>json.loads()</code>/<code>json.dumps()</code> for files in earlier courses &mdash; the exact same functions work here, the only difference is the JSON text is arriving over a network connection instead of from disk.</p>
+
+  <h2>Making requests with the standard library</h2>
+  <p>Python ships with <code>urllib.request</code>, which needs no installation and is enough for simple <code>GET</code> requests:</p>
+  <pre><code>import json
+import urllib.request
+
+url = "https://api.github.com/repos/python/cpython"
+request = urllib.request.Request(url, headers={"User-Agent": "python-learning-hub"})
+
+with urllib.request.urlopen(request, timeout=5) as response:
+    data = json.loads(response.read().decode("utf-8"))
+
+print(data["full_name"], "&mdash;", data["stargazers_count"], "stars")</code></pre>
+  <p>Note the explicit <code>User-Agent</code> header &mdash; many public APIs (including GitHub's) reject requests that don't identify themselves. Also note <code>timeout=5</code>: always set a timeout on network calls, or a single unreachable server can hang your program indefinitely.</p>
+
+  <h2>The popular alternative: <code>requests</code></h2>
+  <p><code>urllib.request</code> works, but its API is verbose. The third-party <a href="https://pypi.org/project/requests/"><code>requests</code></a> library is the de facto standard for HTTP in Python because it's dramatically friendlier:</p>
+  <pre><code># pip install requests
+import requests
+
+response = requests.get("https://api.github.com/repos/python/cpython", timeout=5)
+response.raise_for_status()  # raises an exception on 4xx/5xx status codes
+data = response.json()       # parses the JSON body for you
+print(data["full_name"], "&mdash;", data["stargazers_count"], "stars")</code></pre>
+  <p>Everything in this lesson's project can be done with either <code>urllib.request</code> (no install needed) or <code>requests</code> (nicer API, one <code>pip install</code> away) &mdash; use whichever you have available. We'll write the project to support both.</p>
+
+  <h2>SQLite: a real database with zero setup</h2>
+  <p><code>sqlite3</code> is in the standard library and stores an entire database in a single file &mdash; no server process, no separate installation. It's the right tool any time you want real persistence (surviving program restarts, handling more data than comfortably fits in memory, querying/filtering efficiently) without the operational overhead of a client-server database.</p>
+  <pre><code>import sqlite3
+
+conn = sqlite3.connect("app.db")   # creates the file if it doesn't exist
+cursor = conn.cursor()
+
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        email TEXT NOT NULL UNIQUE
+    )
+""")
+conn.commit()</code></pre>
+
+  <h2>Parameterized queries: never format strings into SQL</h2>
+  <p>This is the single most important habit in this lesson. Never build a query with an f-string or <code>.format()</code> using untrusted input &mdash; that's a <strong>SQL injection</strong> vulnerability, where a malicious value can alter the query itself.</p>
+  <pre><code># DANGEROUS &mdash; never do this
+name = "Robert'); DROP TABLE users;--"
+cursor.execute(f"INSERT INTO users (name, email) VALUES ('{name}', 'x@y.com')")  # BAD
+
+# SAFE &mdash; use ? placeholders and pass values separately
+cursor.execute(
+    "INSERT INTO users (name, email) VALUES (?, ?)",
+    (name, "x@y.com"),
+)
+conn.commit()</code></pre>
+  <p>With a <code>?</code> placeholder, the database driver treats the value strictly as <em>data</em>, never as part of the SQL syntax &mdash; so it doesn't matter what characters the string contains. This is true for every SQL database library you'll use in Python, not just <code>sqlite3</code>: always parameterize, never string-format values into a query.</p>
+  <p>Reading data back works the same way:</p>
+  <pre><code>cursor.execute("SELECT id, name, email FROM users WHERE name = ?", (name,))
+row = cursor.fetchone()      # a single row, or None
+rows = cursor.fetchall()     # or: every matching row as a list of tuples
+
+for row in cursor.execute("SELECT * FROM users"):
+    print(row)  # cursors are iterable directly, too</code></pre>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-expert" data-lesson="lesson-4">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: API fetcher with a SQLite cache</h2>
+    <p>Build a small CLI tool that fetches JSON data from a public API and caches it in a local SQLite database, with a mode that reads from the cache instead of re-fetching. This mirrors a very common real pattern: don't hammer an external API for data you already have.</p>
+    <p>We'll fetch GitHub repo info (no auth required for this endpoint), but the tool includes a hardcoded fallback sample so it still works with no network at all &mdash; fill in the <code>TODO</code>s.</p>
+    <p>Starter code &mdash; save as <code>repo_cache.py</code>:</p>
+    <pre><code>import json
+import sqlite3
+import sys
+import urllib.request
+
+DB_FILE = "repo_cache.db"
+
+# Used if the network call fails, so the tool always works offline too.
+FALLBACK_SAMPLE = {
+    "full_name": "python/cpython",
+    "stargazers_count": 64000,
+    "description": "The Python programming language (offline fallback sample)",
+}
+
+
+def fetch_from_api(repo="python/cpython"):
+    """Fetch repo info from the GitHub API. Falls back to sample data on any error."""
+    url = f"https://api.github.com/repos/{repo}"
+    request = urllib.request.Request(url, headers={"User-Agent": "python-learning-hub"})
+    try:
+        # TODO: open the request with urllib.request.urlopen(request, timeout=5),
+        # read + decode the response, and json.loads() it into `data`
+        with urllib.request.urlopen(request, timeout=5) as response:
+            data = None  # TODO
+        return data
+    except Exception as exc:
+        print(f"  (network fetch failed: {exc} &mdash; using fallback sample)")
+        return dict(FALLBACK_SAMPLE, full_name=repo)
+
+
+def init_db(conn):
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS repos (
+            full_name TEXT PRIMARY KEY,
+            stargazers_count INTEGER,
+            description TEXT
+        )
+    """)
+    conn.commit()
+
+
+def save_to_cache(conn, data):
+    # TODO: INSERT OR REPLACE INTO repos (full_name, stargazers_count, description)
+    # VALUES (?, ?, ?) using conn.execute with a parameter tuple built from `data`.
+    # Remember to conn.commit() afterward.
+    pass
+
+
+def load_from_cache(conn, repo):
+    # TODO: SELECT full_name, stargazers_count, description FROM repos WHERE full_name = ?
+    # return a dict like {"full_name": ..., "stargazers_count": ..., "description": ...}
+    # or None if there's no matching row (cursor.fetchone() returns None if nothing matched)
+    pass
+
+
+def main():
+    repo = sys.argv[1] if len(sys.argv) &gt; 1 else "python/cpython"
+    use_cache_only = "--cache" in sys.argv
+
+    conn = sqlite3.connect(DB_FILE)
+    init_db(conn)
+
+    if use_cache_only:
+        data = load_from_cache(conn, repo)
+        if data is None:
+            print(f"No cached data for {repo}. Run without --cache first.")
+            return
+        print(f"(from cache) {data['full_name']}: {data['stargazers_count']} stars")
+    else:
+        data = fetch_from_api(repo)
+        save_to_cache(conn, data)
+        print(f"(fetched)    {data['full_name']}: {data['stargazers_count']} stars")
+
+    conn.close()
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+    <p>Fill in the <code>TODO</code>s, then run <code>python repo_cache.py python/cpython</code> to fetch and cache, and <code>python repo_cache.py python/cpython --cache</code> to read the same data back from SQLite without hitting the network. If you'd rather use the friendlier third-party library, <code>pip install requests</code> and swap the body of <code>fetch_from_api</code> for <code>requests.get(url, headers=..., timeout=5).json()</code> &mdash; both approaches are valid, and the caching logic doesn't care which one you used.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>save_to_cache</code>: <code>conn.execute("INSERT OR REPLACE INTO repos (full_name, stargazers_count, description) VALUES (?, ?, ?)", (data["full_name"], data["stargazers_count"], data["description"]))</code> then <code>conn.commit()</code>. <code>load_from_cache</code>: run the <code>SELECT</code>, call <code>cursor.fetchone()</code>, and if it's not <code>None</code> build the dict from the tuple's three positions.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>First run (no <code>--cache</code>) should print something like <code>(fetched)    python/cpython: 64xxx stars</code> (or the fallback sample's 64000 if you're offline). Second run with <code>--cache</code> should print the identical numbers prefixed with <code>(from cache)</code> and make zero network calls &mdash; you can confirm this by disconnecting from the internet and running the <code>--cache</code> version, which should still work fine since it only touches <code>repo_cache.db</code>.</p>
+    </details>
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-expert" data-lesson="lesson-4">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-3-concurrency-asyncio.html">&larr; Previous: Concurrency II: Asyncio</a>
+    <a href="lesson-5-metaprogramming.html">Next: Metaprogramming &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

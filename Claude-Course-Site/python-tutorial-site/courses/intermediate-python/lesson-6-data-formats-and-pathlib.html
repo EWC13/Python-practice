@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 6: Data Formats &amp; pathlib &mdash; Intermediate Python</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Intermediate Python</a></p>
+  <h1>Lesson 6: Data Formats &amp; pathlib</h1>
+  <p class="subtitle">Real programs persist data. Learn to read and write JSON and CSV, and to handle filesystem paths the modern way with <code>pathlib</code> instead of string-gluing.</p>
+
+  <h2>JSON with the <code>json</code> module</h2>
+  <p>JSON (JavaScript Object Notation) is the most common format for structured data exchange &mdash; it maps naturally onto Python dicts and lists. The <code>json</code> module converts between JSON text and Python objects.</p>
+  <pre><code>import json
+
+data = {"name": "Alice", "age": 30, "tags": ["admin", "staff"]}
+
+# Python object -> JSON string
+json_text = json.dumps(data, indent=2)
+print(json_text)
+
+# JSON string -> Python object
+parsed = json.loads(json_text)
+print(parsed["name"])  # Alice</code></pre>
+  <p><code>json.dumps</code> ("dump string") serializes a Python object to a JSON-formatted string; <code>json.loads</code> ("load string") parses one back. The <code>indent=2</code> argument pretty-prints the output with 2-space indentation, which is nice for readability but optional. When working with files directly, use <code>json.dump(data, file)</code> and <code>json.load(file)</code> (no "s") to write to/read from an already-open file object:</p>
+  <pre><code>with open("data.json", "w") as f:
+    json.dump(data, f, indent=2)
+
+with open("data.json", "r") as f:
+    loaded = json.load(f)</code></pre>
+  <p>The rough mapping is: dict &harr; JSON object, list &harr; JSON array, str/int/float/bool/None &harr; their JSON equivalents. Tuples become JSON arrays too (JSON has no tuple type), and dict keys must be strings in JSON &mdash; <code>json.dumps</code> will convert non-string keys to strings automatically.</p>
+
+  <h2>CSV with the <code>csv</code> module</h2>
+  <p>CSV (comma-separated values) is the standard format for simple tabular data &mdash; think spreadsheets. The <code>csv</code> module handles the fiddly bits (quoting fields that contain commas, escaping, line endings) that manual string splitting gets wrong in edge cases.</p>
+  <pre><code>import csv
+
+rows = [
+    {"name": "Alice", "score": 92},
+    {"name": "Bob", "score": 85},
+]
+
+with open("scores.csv", "w", newline="") as f:
+    writer = csv.DictWriter(f, fieldnames=["name", "score"])
+    writer.writeheader()
+    writer.writerows(rows)
+
+with open("scores.csv", "r", newline="") as f:
+    reader = csv.DictReader(f)
+    for row in reader:
+        print(row["name"], row["score"])   # values come back as strings!</code></pre>
+  <p><code>csv.DictWriter</code>/<code>csv.DictReader</code> work with dicts, matching columns by header name &mdash; usually more convenient than the plain <code>csv.writer</code>/<code>csv.reader</code>, which work with plain lists/rows by position. One gotcha worth remembering: everything read from a CSV comes back as a <strong>string</strong>, even numbers &mdash; you need to convert with <code>int()</code>/<code>float()</code> yourself if you need numeric types. The <code>newline=""</code> argument when opening CSV files avoids extra blank lines on some platforms and is recommended any time you use the <code>csv</code> module.</p>
+
+  <h2><code>pathlib</code>: paths as objects, not strings</h2>
+  <p>You may have seen filesystem paths built with <code>os.path.join()</code> and manipulated as plain strings. <code>pathlib.Path</code> (standard library since Python 3.4) represents a path as an object with methods, and is the modern, recommended way to work with the filesystem.</p>
+  <pre><code>from pathlib import Path
+
+data_dir = Path("data")
+file_path = data_dir / "records" / "users.json"   # / joins path parts!
+print(file_path)          # data/records/users.json (or data\records\users.json on Windows)
+
+print(file_path.name)      # "users.json"
+print(file_path.stem)      # "users"       -- filename without extension
+print(file_path.suffix)    # ".json"
+print(file_path.parent)    # data/records
+
+file_path.parent.mkdir(parents=True, exist_ok=True)  # create the folder(s) if missing
+file_path.write_text('{"hello": "world"}')            # write a whole file in one call
+contents = file_path.read_text()                        # read it back in one call
+print(file_path.exists())  # True</code></pre>
+  <p>A few things that make <code>pathlib</code> nicer than manual string paths: the overloaded <code>/</code> operator joins path segments correctly for whatever OS you're on (no more hardcoding <code>"/"</code> or <code>"\\"</code>), useful properties like <code>.name</code>/<code>.stem</code>/<code>.suffix</code>/<code>.parent</code> replace fiddly string slicing, and convenience methods like <code>.exists()</code>, <code>.mkdir()</code>, <code>.read_text()</code>, and <code>.write_text()</code> cover the most common file operations without needing separate <code>os</code> calls. You can still pass a <code>Path</code> anywhere a filename string is expected, including to <code>open()</code>.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="intermediate-python" data-lesson="lesson-6">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: JSON-backed contact book</h2>
+    <p>Build a small contact book that persists its data to a JSON file using <code>pathlib.Path</code>, with functions to create, read, update, and delete contacts, plus a simple command-line loop to interact with it.</p>
+    <pre><code>import json
+from pathlib import Path
+
+CONTACTS_FILE = Path("contacts.json")
+
+
+def load_contacts():
+    # TODO: if CONTACTS_FILE doesn't exist yet, return {} (empty dict).
+    #       Otherwise, read and json.load() it, returning the dict.
+    #       Contacts are stored as {name: phone_number}.
+    pass
+
+
+def save_contacts(contacts):
+    # TODO: write `contacts` to CONTACTS_FILE as JSON (use indent=2
+    #       for readability). Hint: Path.write_text() + json.dumps(),
+    #       or open the path and json.dump() into it.
+    pass
+
+
+def add_contact(contacts, name, phone):
+    # TODO: add/overwrite an entry in `contacts`, then save_contacts()
+    pass
+
+
+def update_contact(contacts, name, phone):
+    # TODO: only update if `name` already exists; otherwise print an
+    #       error message. Save afterward if updated.
+    pass
+
+
+def delete_contact(contacts, name):
+    # TODO: remove `name` from `contacts` if present (print an error
+    #       if not found), then save_contacts()
+    pass
+
+
+def print_contacts(contacts):
+    # TODO: print each name/phone pair, one per line
+    #       (print "No contacts yet." if the dict is empty)
+    pass
+
+
+def main():
+    contacts = load_contacts()
+    while True:
+        print("\n1) List  2) Add  3) Update  4) Delete  5) Quit")
+        choice = input("Choose an option: ").strip()
+        if choice == "1":
+            print_contacts(contacts)
+        elif choice == "2":
+            name = input("Name: ").strip()
+            phone = input("Phone: ").strip()
+            add_contact(contacts, name, phone)
+        elif choice == "3":
+            name = input("Name to update: ").strip()
+            phone = input("New phone: ").strip()
+            update_contact(contacts, name, phone)
+        elif choice == "4":
+            name = input("Name to delete: ").strip()
+            delete_contact(contacts, name)
+        elif choice == "5":
+            print("Goodbye!")
+            break
+        else:
+            print("Not a valid option.")
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+    <p>Run the script, add a couple of contacts, quit, then run it again &mdash; your contacts should still be there, loaded back from <code>contacts.json</code>.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>load_contacts</code>: use <code>CONTACTS_FILE.exists()</code> to check before reading. For persistence, <code>CONTACTS_FILE.write_text(json.dumps(contacts, indent=2))</code> is a compact one-liner for <code>save_contacts</code>, and <code>json.loads(CONTACTS_FILE.read_text())</code> mirrors it for loading.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>After adding "Alice" / "555-1234" and "Bob" / "555-5678" and quitting, <code>contacts.json</code> on disk should look like:</p>
+      <pre><code>{
+  "Alice": "555-1234",
+  "Bob": "555-5678"
+}</code></pre>
+      <p>Re-running the program and choosing option 1 (List) immediately should print both contacts without you re-adding them &mdash; proof the JSON round-trip works.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="intermediate-python" data-lesson="lesson-6">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-5-closures-and-decorators.html">&larr; Prev: Closures &amp; Decorators</a>
+    <a href="lesson-7-testing-and-debugging.html">Next: Testing &amp; Debugging &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

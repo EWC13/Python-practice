@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5: Strings &amp; Text Processing &mdash; Python Fundamentals</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Fundamentals</a></p>
+  <h1>Lesson 5: Strings &amp; Text Processing</h1>
+  <p class="subtitle">A deeper look at strings: slicing text like a list, the string methods you'll reach for constantly, clean formatting with f-strings, and how characters relate to numbers under the hood.</p>
+
+  <h2>Strings are sequences</h2>
+  <p>A string behaves a lot like the lists you saw in Lesson 4 &mdash; it's an ordered sequence, this time of individual characters, and it supports indexing and slicing the same way:</p>
+  <pre><code>word = "Python"
+print(word[0])      # "P"
+print(word[-1])     # "n"
+print(word[0:3])    # "Pyt"
+print(word[2:])     # "thon"
+print(len(word))    # 6</code></pre>
+  <p>Unlike lists, strings are <strong>immutable</strong> &mdash; you can't change a character in place (<code>word[0] = "J"</code> raises a <code>TypeError</code>). Any "modification" you do to a string actually creates a brand new string.</p>
+
+  <h2>Common string methods</h2>
+  <p>Strings come with many built-in methods. A few you'll use in nearly every program:</p>
+  <pre><code>s = "  Hello, World!  "
+
+s.lower()              # "  hello, world!  "
+s.upper()               # "  HELLO, WORLD!  "
+s.strip()               # "Hello, World!"  -- removes leading/trailing whitespace
+s.replace("World", "Python")   # "  Hello, Python!  "
+s.strip().split(", ")    # ["Hello", "World!"]  -- splits into a list on a separator</code></pre>
+  <p><code>.split()</code> with no arguments splits on any whitespace, which is handy for breaking a sentence into words (you used this in Lesson 4's project). Its counterpart, <code>.join()</code>, glues a list of strings back together with a separator &mdash; note it's called <em>on</em> the separator, not the list:</p>
+  <pre><code>words = ["Hello", "World"]
+", ".join(words)     # "Hello, World"
+"-".join(words)       # "Hello-World"
+"".join(words)        # "HelloWorld"</code></pre>
+  <p>None of these methods change the original string &mdash; remember, strings are immutable, so each one <em>returns a new string</em>. If you don't assign or use the result, it's lost:</p>
+  <pre><code>name = "ada"
+name.upper()          # returns "ADA" but does nothing to `name`
+print(name)             # still "ada"
+name = name.upper()   # now name is actually reassigned
+print(name)             # "ADA"</code></pre>
+
+  <h2>f-strings and formatting</h2>
+  <p>Building strings with <code>+</code> gets clunky fast, especially when mixing types. An <strong>f-string</strong> (formatted string literal) lets you embed expressions directly inside a string by prefixing it with <code>f</code> and wrapping expressions in curly braces:</p>
+  <pre><code>name = "Ada"
+age = 36
+print(f"{name} is {age} years old.")   # "Ada is 36 years old."
+print(f"Next year: {age + 1}")          # "Next year: 37" -- expressions work too</code></pre>
+  <p>f-strings also support format specifiers after a colon, useful for controlling decimal places or padding:</p>
+  <pre><code>price = 19.999
+print(f"${price:.2f}")     # "$20.00" -- round to 2 decimal places
+print(f"{7:03}")            # "007" -- pad to width 3 with zeros</code></pre>
+  <p>f-strings are generally the preferred way to build strings in modern Python &mdash; prefer them over <code>+</code> concatenation once you're comfortable with the syntax.</p>
+
+  <h2>ord() and chr()</h2>
+  <p>Under the hood, every character is stored as a number (its Unicode code point). Two built-in functions convert between a character and its number:</p>
+  <pre><code>ord("A")    # 65  -- character to number
+ord("a")    # 97
+chr(65)     # "A"  -- number to character
+chr(97)     # "a"</code></pre>
+  <p>Notice <code>"a"</code> and <code>"A"</code> are 32 apart, and that all 26 uppercase letters occupy one unbroken block of numbers (65-90), with lowercase in another block (97-122) right after. This is exactly the kind of arithmetic you need for the project below.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-fundamentals" data-lesson="lesson-5">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Caesar cipher</h2>
+    <p>A <strong>Caesar cipher</strong> is one of the oldest encryption schemes: shift every letter in a message forward by a fixed number of positions in the alphabet, wrapping back to "a" after "z". <code>"abc"</code> shifted by 1 becomes <code>"bcd"</code>; shifted by 2, <code>"abc"</code> becomes <code>"cde"</code>. Write a script, <code>caesar_cipher.py</code>, that encodes (and decodes) a message this way.</p>
+    <p>Requirements: preserve uppercase/lowercase, and leave non-letter characters (spaces, punctuation, digits) unchanged.</p>
+    <pre><code># caesar_cipher.py
+
+def shift_char(ch, shift):
+    """Shift a single character by `shift` positions in the alphabet.
+    Non-letters are returned unchanged. Case is preserved."""
+    if ch.isalpha():
+        # TODO: figure out the right "base" code point --
+        #       ord("a") for lowercase letters, ord("A") for uppercase.
+        #       hint: ch.islower() tells you which case you're dealing with
+        base = ord("a")
+
+        # TODO: shift ch within its 26-letter block, wrapping around with %
+        #       1. find ch's position in the alphabet: ord(ch) - base
+        #       2. add shift, then wrap with % 26
+        #       3. convert back to a character with chr(... + base)
+        return ch
+    else:
+        # non-letters pass through unchanged
+        return ch
+
+def caesar_encode(message, shift):
+    """Shift every letter in message forward by `shift` positions."""
+    # TODO: build a new string by calling shift_char on every character
+    #       hint: "".join(shift_char(ch, shift) for ch in message)
+    #       or use a plain for loop and += onto a result string
+    pass
+
+def caesar_decode(message, shift):
+    """Undo a caesar_encode shift."""
+    # TODO: decoding is just encoding with the negative shift
+    pass
+
+message = "Meet me at the old oak tree, at noon!"
+shift = 3
+
+encoded = caesar_encode(message, shift)
+print("Encoded:", encoded)
+
+decoded = caesar_decode(encoded, shift)
+print("Decoded:", decoded)</code></pre>
+    <details>
+      <summary>Hint 1</summary>
+      <p>The wrap-around math for one character: <code>base = ord("a") if ch.islower() else ord("A")</code>, then <code>chr((ord(ch) - base + shift) % 26 + base)</code>. The <code>% 26</code> is what makes "z" shifted by 1 wrap back to "a" instead of going past "z". For <code>caesar_decode</code>, just call <code>caesar_encode(message, -shift)</code> &mdash; shifting backwards undoes a forward shift.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>With <code>shift = 3</code>, encoding <code>"Meet me at the old oak tree, at noon!"</code> should produce <code>"Phhw ph dw wkh rog rdn wuhh, dw qrrq!"</code> &mdash; note the comma, spaces, and <code>!</code> are untouched, and capitalization is preserved (<code>M</code> -&gt; <code>P</code>, both uppercase). Decoding that result with <code>shift = 3</code> should give you back the exact original message.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-fundamentals" data-lesson="lesson-5">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-4-core-data-structures.html">&larr; Prev: Core Data Structures</a>
+    <a href="lesson-6-files-and-errors.html">Next: Files &amp; Errors &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

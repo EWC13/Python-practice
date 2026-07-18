@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Learning Hub</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <h1>Python Learning Hub</h1>
+  <p class="subtitle">Go from zero to expert in Python, one course at a time. Each course is broken into short lessons, and every lesson ends with a hands-on coding project so you build real skill, not just read about it.</p>
+
+  <h2>Courses</h2>
+
+  <a class="card" href="courses/python-fundamentals/index.html">
+    <h2>Python Fundamentals</h2>
+    <p>Start here, even with zero programming experience. Variables, control flow, functions, core data structures, strings, files, errors, and the standard library — the building blocks everything else rests on.</p>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill-python-fundamentals" style="width: 0%"></div>
+    </div>
+    <div class="progress-label" id="progress-label-python-fundamentals">0% complete</div>
+  </a>
+
+  <a class="card" href="courses/intermediate-python/index.html">
+    <h2>Intermediate Python</h2>
+    <p>Write Python like it's meant to be written. Object-oriented programming, comprehensions, iterators and generators, decorators and closures, working with real data formats, testing, and packaging your first real project.</p>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill-intermediate-python" style="width: 0%"></div>
+    </div>
+    <div class="progress-label" id="progress-label-intermediate-python">0% complete</div>
+  </a>
+
+  <a class="card" href="courses/python-expert/index.html">
+    <h2>Python Expert</h2>
+    <p>Build the skills that separate hobbyists from professionals: design patterns, concurrency (threading and asyncio), working with APIs and databases, metaprogramming, performance profiling, and packaging & shipping a real tool.</p>
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill-python-expert" style="width: 0%"></div>
+    </div>
+    <div class="progress-label" id="progress-label-python-expert">0% complete</div>
+  </a>
+
+</main>
+
+<script src="js/progress.js"></script>
+<script src="js/nav.js"></script>
+<script>
+  renderNav('');
+
+  var courses = {
+    'python-fundamentals': ['lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lesson-7', 'lesson-8'],
+    'intermediate-python': ['lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lesson-7', 'lesson-8'],
+    'python-expert': ['lesson-1', 'lesson-2', 'lesson-3', 'lesson-4', 'lesson-5', 'lesson-6', 'lesson-7', 'lesson-8']
+  };
+
+  Object.keys(courses).forEach(function (courseId) {
+    var progress = getCourseProgress(courseId, courses[courseId]);
+    document.getElementById('progress-fill-' + courseId).style.width = progress.percent + '%';
+    document.getElementById('progress-label-' + courseId).textContent =
+      progress.percent + '% complete — ' +
+      progress.completedLessons + '/' + progress.totalLessons + ' lessons read, ' +
+      progress.completedProjects + '/' + progress.totalLessons + ' projects done';
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 8: Packaging &amp; Capstone &mdash; Intermediate Python</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Intermediate Python</a></p>
+  <h1>Lesson 8: Packaging &amp; Capstone</h1>
+  <p class="subtitle">The practical, unglamorous plumbing that turns a script into a real project: virtual environments, dependencies, and a proper package layout. Then: pull it all together into a capstone.</p>
+
+  <h2>Why isolated environments matter</h2>
+  <p>Every Python project you write will eventually depend on third-party packages installed with <code>pip</code>. If you install everything globally on your machine, you'll eventually hit version conflicts &mdash; Project A needs <code>requests</code> version 2.25, Project B needs version 2.31, and they can't both be installed globally at once. A <strong>virtual environment</strong> (venv) is an isolated, self-contained Python installation for a single project, so each project's dependencies stay independent of every other project's.</p>
+  <p>Create one with the built-in <code>venv</code> module:</p>
+  <pre><code>python -m venv .venv</code></pre>
+  <p>This creates a <code>.venv</code> folder containing a private copy of the Python interpreter and an isolated place for packages to be installed. It doesn't do anything by itself until you <strong>activate</strong> it:</p>
+  <pre><code># macOS / Linux
+source .venv/bin/activate
+
+# Windows (PowerShell)
+.venv\Scripts\Activate.ps1</code></pre>
+  <p>Once activated, your shell prompt usually changes to show the environment name, and any <code>pip install</code> you run, plus the <code>python</code> command itself, are scoped to that <code>.venv</code> folder instead of your system-wide Python. Run <code>deactivate</code> to leave it. Convention: name the folder <code>.venv</code> and add it to <code>.gitignore</code> &mdash; you never commit the environment itself, only a record of what's needed to recreate it.</p>
+
+  <h2><code>pip install</code> and <code>requirements.txt</code></h2>
+  <p>With a virtual environment active, install packages with <code>pip install &lt;package-name&gt;</code>, e.g. <code>pip install requests</code>. To let anyone (including future you) recreate the exact same set of dependencies, list them in a <strong><code>requirements.txt</code></strong> file:</p>
+  <pre><code>requests==2.31.0
+pytest==8.0.0</code></pre>
+  <p>Someone setting up the project fresh runs:</p>
+  <pre><code>pip install -r requirements.txt</code></pre>
+  <p>which installs every listed package at the pinned version, in one command. You can generate this file automatically from an active environment with <code>pip freeze &gt; requirements.txt</code>, though hand-maintaining it (listing only what you directly import) tends to produce a cleaner, more readable file than freezing everything pip happens to have installed.</p>
+
+  <h2>Conventional small-package layout</h2>
+  <p>A Python <strong>package</strong> is just a folder containing an <code>__init__.py</code> file (which can be empty) plus one or more <code>.py</code> modules. The <code>__init__.py</code> marks the folder as importable as a package. A typical small project looks like:</p>
+  <pre><code>my_project/
+    requirements.txt
+    my_package/
+        __init__.py
+        core.py
+        cli.py</code></pre>
+  <p>Splitting logic (<code>core.py</code>) from the command-line entry point (<code>cli.py</code>) is a common, useful convention: the core logic stays reusable and testable on its own (you can <code>import</code> it from a test file or another program without triggering any CLI behavior), while the CLI file is only concerned with reading input and printing output.</p>
+  <p>A CLI entry point conventionally defines a <code>main()</code> function and calls it inside an <code>if __name__ == "__main__":</code> guard:</p>
+  <pre><code># my_package/cli.py
+def main():
+    print("Running the CLI!")
+
+if __name__ == "__main__":
+    main()</code></pre>
+  <p><code>__name__ == "__main__"</code> is <code>True</code> only when the file is run directly (e.g. <code>python cli.py</code>), and <code>False</code> when the file is merely imported by something else &mdash; so importing <code>cli.py</code> elsewhere won't accidentally trigger the CLI to run.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="intermediate-python" data-lesson="lesson-8">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Capstone project: package the contact book</h2>
+    <p>Take the JSON-backed contact book you built in Lesson 6 and turn it into a proper mini-package with the conventional layout you just learned: logic separated from the CLI, a package folder with <code>__init__.py</code>, and a <code>requirements.txt</code>.</p>
+    <p>Target layout:</p>
+    <pre><code>contact_book_project/
+    requirements.txt
+    contact_book/
+        __init__.py
+        contacts.py
+        cli.py</code></pre>
+    <p><strong><code>requirements.txt</code></strong> &mdash; this project only uses the standard library, so the file documents that on purpose (an empty or comment-only <code>requirements.txt</code> is a normal, real convention for pure-stdlib projects):</p>
+    <pre><code># No third-party dependencies -- standard library only.</code></pre>
+    <p><strong><code>contact_book/__init__.py</code></strong> &mdash; can stay empty, or optionally re-export the main pieces for a nicer import path:</p>
+    <pre><code># TODO (optional): from .contacts import load_contacts, save_contacts, \
+    #     add_contact, update_contact, delete_contact</code></pre>
+    <p><strong><code>contact_book/contacts.py</code></strong> &mdash; move your Lesson 6 logic here (no <code>input()</code> calls in this file &mdash; keep it pure logic, so it's usable/testable without a terminal):</p>
+    <pre><code>import json
+from pathlib import Path
+
+CONTACTS_FILE = Path("contacts.json")
+
+
+def load_contacts():
+    # TODO: same as Lesson 6 -- return {} if CONTACTS_FILE doesn't exist,
+    #       otherwise load and return the JSON dict.
+    pass
+
+
+def save_contacts(contacts):
+    # TODO: write `contacts` to CONTACTS_FILE as indented JSON.
+    pass
+
+
+def add_contact(contacts, name, phone):
+    # TODO: add/overwrite, then save_contacts()
+    pass
+
+
+def update_contact(contacts, name, phone):
+    # TODO: only update existing contacts; return True/False to indicate
+    #       success instead of printing (this file has no I/O of its own --
+    #       let cli.py decide what to print based on the return value)
+    pass
+
+
+def delete_contact(contacts, name):
+    # TODO: remove if present, return True/False, save if changed
+    pass</code></pre>
+    <p><strong><code>contact_book/cli.py</code></strong> &mdash; all the <code>input()</code>/<code>print()</code> interaction lives here, calling into <code>contacts.py</code> for the actual logic:</p>
+    <pre><code>from .contacts import (
+    load_contacts, save_contacts,
+    add_contact, update_contact, delete_contact,
+)
+
+
+def print_contacts(contacts):
+    # TODO: same as Lesson 6
+    pass
+
+
+def main():
+    contacts = load_contacts()
+    while True:
+        print("\n1) List  2) Add  3) Update  4) Delete  5) Quit")
+        choice = input("Choose an option: ").strip()
+        # TODO: wire up each option to the imported functions.
+        #       For update/delete, use the True/False return value to
+        #       print a success or "not found" message here in the CLI.
+        if choice == "5":
+            print("Goodbye!")
+            break
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+    <p>Run it from the <code>contact_book_project</code> folder with <code>python -m contact_book.cli</code> (the <code>-m</code> flag runs a module as part of its package, which is what makes the <code>from .contacts import ...</code> relative import inside <code>cli.py</code> work correctly). Verify contacts still persist correctly across runs, exactly like in Lesson 6, but now organized as a real package.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>The <code>from .contacts import ...</code> line uses a leading dot &mdash; that's a <strong>relative import</strong>, meaning "from the <code>contacts</code> module in this same package." Relative imports only work when the file is run as part of its package (via <code>python -m contact_book.cli</code> from the parent folder), not when run directly as a standalone script (<code>python cli.py</code> would fail with an import error) &mdash; this is exactly why the <code>-m</code> flag matters here.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Behavior should be identical to Lesson 6's contact book: adding "Alice"/"555-1234", quitting, and re-running should still show Alice when you list contacts. What's different is purely structural &mdash; <code>contacts.py</code> now has zero <code>print()</code>/<code>input()</code> calls and returns <code>True</code>/<code>False</code> from <code>update_contact</code>/<code>delete_contact</code> instead of printing directly, with <code>cli.py</code> deciding what message to show based on that return value. That separation is what makes <code>contacts.py</code> reusable in a context with no terminal at all (e.g. a future web version of this same contact book).</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="intermediate-python" data-lesson="lesson-8">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-7-testing-and-debugging.html">&larr; Prev: Testing &amp; Debugging</a>
+    <div class="spacer"></div>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

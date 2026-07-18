@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 1: Design Patterns &mdash; Python Expert</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Python Expert</a></p>
+  <h1>Lesson 1: Design Patterns</h1>
+  <p class="subtitle">Classic object-oriented design patterns, translated into idiomatic Python &mdash; and an honest look at when Python's dynamic features let you skip the ceremony entirely.</p>
+
+  <h2>Why patterns, and why Python is different</h2>
+  <p>Design patterns come out of languages like Java and C++, where the type system is rigid and interfaces have to be declared explicitly. Python is dynamically typed and has first-class functions, so a lot of classic "Gang of Four" patterns either disappear entirely or get much smaller. That doesn't mean patterns are useless in Python &mdash; it means you should know the classic form <em>and</em> the more idiomatic, lighter-weight Python equivalent, and pick whichever fits the problem.</p>
+  <p>In this lesson we'll cover three patterns you'll actually use: <strong>Strategy</strong>, <strong>Factory</strong>, and <strong>Singleton</strong>. Along the way we'll use <code>abc.ABC</code> to define clean interfaces and mixins to share behavior across unrelated classes.</p>
+
+  <h2>Abstract base classes</h2>
+  <p>An abstract base class (ABC) defines a contract: "any subclass of me must implement these methods." Python's <code>abc</code> module gives you this with <code>ABC</code> and the <code>@abstractmethod</code> decorator. If a subclass doesn't implement every abstract method, Python refuses to let you instantiate it &mdash; you get a <code>TypeError</code> at object-creation time, not some confusing error deep inside a method call later.</p>
+  <pre><code>from abc import ABC, abstractmethod
+
+class Shape(ABC):
+    @abstractmethod
+    def area(self) -> float:
+        ...
+
+    @abstractmethod
+    def perimeter(self) -> float:
+        ...
+
+class Rectangle(Shape):
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+
+    def area(self) -> float:
+        return self.width * self.height
+
+    def perimeter(self) -> float:
+        return 2 * (self.width + self.height)
+
+# Shape()          # TypeError: Can't instantiate abstract class
+rect = Rectangle(3, 4)  # fine &mdash; Rectangle implements both abstract methods</code></pre>
+  <p>ABCs are the backbone of most patterns below: they let you define "any object that behaves like X" without caring what concrete class it actually is. That's the essence of <strong>polymorphism</strong>, and Python leans on it heavily via duck typing even without formal ABCs &mdash; but for public APIs, an explicit ABC documents the contract and fails loudly when someone forgets a method.</p>
+
+  <h2>Mixins</h2>
+  <p>A mixin is a class that isn't meant to stand alone &mdash; it bundles a small piece of reusable behavior that gets combined with other classes via multiple inheritance. The convention is to name them with a <code>Mixin</code> suffix and keep them focused on one thing.</p>
+  <pre><code>class JSONSerializableMixin:
+    def to_json(self):
+        import json
+        return json.dumps(self.__dict__)
+
+class ComparableByIdMixin:
+    def __eq__(self, other):
+        return isinstance(other, type(self)) and self.id == other.id
+
+    def __hash__(self):
+        return hash(self.id)
+
+class User(JSONSerializableMixin, ComparableByIdMixin):
+    def __init__(self, id, name):
+        self.id = id
+        self.name = name
+
+u = User(1, "Ada")
+print(u.to_json())          # {"id": 1, "name": "Ada"}
+print(u == User(1, "Ada"))   # True &mdash; compares by id, not identity</code></pre>
+  <p>Mixins let you compose behavior horizontally instead of building a deep, brittle inheritance hierarchy. A good rule of thumb: if a class can't sensibly be instantiated on its own and describes a capability rather than a "kind of thing," it's a mixin candidate.</p>
+
+  <h2>The Strategy pattern</h2>
+  <p>Strategy lets you swap an algorithm (the "strategy") at runtime without changing the code that uses it. The classic symptom that calls for Strategy is a growing <code>if/elif</code> chain that picks behavior based on some flag or type:</p>
+  <pre><code># Before: a chain that grows every time you add a new pricing rule
+def calculate_price(item, pricing_type):
+    if pricing_type == "regular":
+        return item.base_price
+    elif pricing_type == "discount":
+        return item.base_price * 0.9
+    elif pricing_type == "clearance":
+        return item.base_price * 0.5
+    # ...and it keeps growing</code></pre>
+  <p>With Strategy, each rule becomes its own small class implementing a shared interface, and the caller just holds a reference to "whatever strategy is currently active":</p>
+  <pre><code>from abc import ABC, abstractmethod
+
+class PricingStrategy(ABC):
+    @abstractmethod
+    def price(self, base_price: float) -> float:
+        ...
+
+class RegularPricing(PricingStrategy):
+    def price(self, base_price):
+        return base_price
+
+class DiscountPricing(PricingStrategy):
+    def price(self, base_price):
+        return round(base_price * 0.9, 2)
+
+class ClearancePricing(PricingStrategy):
+    def price(self, base_price):
+        return round(base_price * 0.5, 2)</code></pre>
+  <p>Adding a new pricing rule now means writing one new class &mdash; nothing that already exists has to change. That's the payoff: the <strong>open/closed principle</strong> in action (open for extension, closed for modification).</p>
+
+  <h2>The Factory pattern</h2>
+  <p>A factory centralizes the logic of "which concrete class do I build?" so the rest of your code never has to know about concrete classes directly &mdash; it just asks the factory for "a strategy for this situation" and gets back the right object.</p>
+  <pre><code>def pricing_strategy_factory(customer_tier: str) -> PricingStrategy:
+    strategies = {
+        "regular": RegularPricing,
+        "vip": DiscountPricing,
+        "liquidation": ClearancePricing,
+    }
+    strategy_class = strategies.get(customer_tier, RegularPricing)
+    return strategy_class()</code></pre>
+  <p>In Python, a "factory" is very often just a function, or a dict mapping keys to classes/constructors, exactly like above &mdash; you rarely need a dedicated <code>Factory</code> class with its own hierarchy the way you might in Java. Keep it as simple as the problem allows.</p>
+
+  <h2>The Singleton pattern (and why Python usually skips it)</h2>
+  <p>Singleton guarantees a class has exactly one instance, globally accessible. The classic OOP form overrides object creation:</p>
+  <pre><code>class Singleton:
+    _instance = None
+
+    def __new__(cls, *args, **kwargs):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+        return cls._instance
+
+class AppConfig(Singleton):
+    def __init__(self):
+        self.settings = {}
+
+a = AppConfig()
+b = AppConfig()
+print(a is b)  # True &mdash; same object</code></pre>
+  <p>You'll see this in other languages constantly. In Python, it's usually overkill: <strong>modules are already singletons</strong>. A module is only imported once per process, and its top-level state is shared by every importer. So instead of a Singleton class, most idiomatic Python just does this:</p>
+  <pre><code># config.py
+settings = {}
+
+def get_setting(key, default=None):
+    return settings.get(key, default)
+
+# anywhere else:
+# import config
+# config.settings["debug"] = True</code></pre>
+  <p>No special class, no <code>__new__</code> trickery, and it's obvious to every Python developer how it works. Reach for the classic Singleton class only when you specifically need lazy, guarded, or thread-safe initialization of an object (not just plain module-level data) &mdash; module-level state covers the vast majority of real cases.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="python-expert" data-lesson="lesson-1">Mark lesson as read</button>
+  </div>
+
+  <div class="overview-box">
+    <h2>Overview check: spot the pattern</h2>
+    <p>For each scenario, name the pattern (Strategy, Factory, or Singleton) that best fits, and say why in one sentence.</p>
+    <ol>
+      <li>A logging system where every part of your app must write to the exact same log file handle, opened once.</li>
+      <li>A shipping-cost calculator that needs to support "standard," "express," and "overnight" rate calculations, selectable per order, with new rate types added over time.</li>
+      <li>A function that receives a string like <code>"csv"</code> or <code>"json"</code> and needs to return the right parser object without the caller knowing the parser class names.</li>
+    </ol>
+    <details>
+      <summary>Hint 1</summary>
+      <p>Ask: does this need exactly one shared instance (Singleton), interchangeable algorithms picked at runtime (Strategy), or a "build me the right object from a key" lookup (Factory)?</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>1 is Singleton (one shared log handle). 2 is Strategy (interchangeable rate calculations, likely swapped per order). 3 is Factory (mapping a string key to a concrete parser class) &mdash; and note that 3 is often used <em>together with</em> Strategy: the factory builds the strategy object.</p>
+    </details>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: Pluggable pricing with Strategy</h2>
+    <p>Build a small shopping cart that uses the Strategy pattern so pricing rules can be swapped at runtime with zero <code>if/elif</code> chains in the cart itself. This is the exact scenario from the lesson, wired up end to end.</p>
+    <p>Starter code &mdash; save as <code>cart.py</code>:</p>
+    <pre><code>from abc import ABC, abstractmethod
+
+
+class PricingStrategy(ABC):
+    @abstractmethod
+    def price(self, base_price: float) -> float:
+        ...
+
+
+class RegularPricing(PricingStrategy):
+    def price(self, base_price):
+        # TODO: return base_price unchanged
+        pass
+
+
+class DiscountPricing(PricingStrategy):
+    def price(self, base_price):
+        # TODO: return base_price with a 10% discount applied, rounded to 2 decimals
+        pass
+
+
+class ClearancePricing(PricingStrategy):
+    def price(self, base_price):
+        # TODO: return base_price with a 50% discount applied, rounded to 2 decimals
+        pass
+
+
+class ShoppingCart:
+    def __init__(self, strategy: PricingStrategy):
+        self.strategy = strategy
+        self.items = []  # list of (name, base_price) tuples
+
+    def add_item(self, name: str, base_price: float):
+        self.items.append((name, base_price))
+
+    def set_strategy(self, strategy: PricingStrategy):
+        # TODO: swap self.strategy to the new strategy at runtime
+        pass
+
+    def total(self) -> float:
+        # TODO: sum self.strategy.price(base_price) for every item in self.items
+        # (use the CURRENT self.strategy &mdash; do not hardcode any pricing math here)
+        pass
+
+
+if __name__ == "__main__":
+    cart = ShoppingCart(RegularPricing())
+    cart.add_item("Keyboard", 80.00)
+    cart.add_item("Mouse", 25.00)
+    print("Regular total:", cart.total())
+
+    cart.set_strategy(DiscountPricing())
+    print("Discount total:", cart.total())
+
+    cart.set_strategy(ClearancePricing())
+    print("Clearance total:", cart.total())</code></pre>
+    <p>Fill in every <code>TODO</code>, then run <code>python cart.py</code>. You should see three different totals for the same items, with zero pricing logic living inside <code>ShoppingCart</code> &mdash; it only ever calls <code>self.strategy.price(...)</code>. As a stretch goal, add a fourth strategy (e.g. <code>BulkPricing</code> that discounts more per item over a quantity threshold) without touching <code>ShoppingCart</code> at all &mdash; that's the payoff of Strategy made concrete.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p><code>total()</code> should look like a one-line comprehension: <code>sum(self.strategy.price(price) for _, price in self.items)</code>. <code>set_strategy</code> is just <code>self.strategy = strategy</code>.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>With Keyboard ($80) + Mouse ($25) = $105 base: Regular total is <code>105.0</code>, Discount total (10% off) is <code>94.5</code>, Clearance total (50% off) is <code>52.5</code>. If your numbers match, the strategy swap is working correctly.</p>
+    </details>
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="python-expert" data-lesson="lesson-1">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <div class="spacer"></div>
+    <a href="lesson-2-concurrency-threading.html">Next: Concurrency I: Threading &amp; Multiprocessing &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 5: Closures &amp; Decorators &mdash; Intermediate Python</title>
+<link rel="stylesheet" href="../../css/styles.css">
+</head>
+<body>
+
+<div id="site-header"></div>
+
+<main>
+  <p class="subtitle"><a href="index.html">&larr; Intermediate Python</a></p>
+  <h1>Lesson 5: Closures &amp; Decorators</h1>
+  <p class="subtitle">Functions that remember things, functions that wrap other functions, and the <code>@</code> syntax that ties it together into one of Python's most useful patterns.</p>
+
+  <h2>Functions are values</h2>
+  <p>In Python, functions are ordinary objects &mdash; you can assign them to variables, pass them as arguments, return them from other functions, and define one function <em>inside</em> another. This is what makes the next two ideas possible.</p>
+  <pre><code>def greet():
+    print("Hello!")
+
+say_hi = greet   # no parentheses -- we're storing the function itself, not calling it
+say_hi()          # Hello!</code></pre>
+
+  <h2>Nested functions and closures</h2>
+  <p>A function defined inside another function is a <strong>nested function</strong>. It can "see" the variables of the enclosing function, even after the enclosing function has finished running. When that happens, it's called a <strong>closure</strong> &mdash; the inner function <em>closes over</em> the variables it needs from the enclosing scope.</p>
+  <pre><code>def make_multiplier(factor):
+    def multiply(n):
+        return n * factor   # `factor` comes from the enclosing scope
+    return multiply
+
+double = make_multiplier(2)
+triple = make_multiplier(3)
+
+print(double(5))   # 10
+print(triple(5))   # 15</code></pre>
+  <p>This is worth pausing on: <code>make_multiplier(2)</code> runs, returns the <code>multiply</code> function, and then <em>finishes</em> &mdash; normally its local variable <code>factor</code> would disappear. But <code>double</code> still remembers <code>factor = 2</code> every time you call it, because the closure captured a reference to that variable, not just its value at one moment. <code>double</code> and <code>triple</code> are two independent closures, each remembering its own <code>factor</code>.</p>
+
+  <h2>Higher-order functions</h2>
+  <p>A function that takes another function as an argument, returns a function, or both, is a <strong>higher-order function</strong>. <code>make_multiplier</code> above is one (it returns a function). You've already used others: <code>sorted(..., key=...)</code>, <code>map()</code>, and <code>filter()</code> from the last lesson all take a function as an argument.</p>
+
+  <h2>Decorators: functions that wrap functions</h2>
+  <p>A <strong>decorator</strong> is a higher-order function that takes a function, and returns a new function that adds behavior around the original &mdash; without changing the original function's code. The <code>@decorator_name</code> syntax above a function definition is shorthand for wrapping it.</p>
+  <pre><code>def shout(func):
+    def wrapper(*args, **kwargs):
+        result = func(*args, **kwargs)
+        return result.upper()
+    return wrapper
+
+@shout
+def greet(name):
+    return f"hello, {name}"
+
+print(greet("sam"))  # HELLO, SAM
+
+# The line above is exactly equivalent to writing:
+# def greet(name):
+#     return f"hello, {name}"
+# greet = shout(greet)</code></pre>
+  <p><code>*args, **kwargs</code> in <code>wrapper</code>'s signature let the wrapper accept <em>any</em> arguments and forward them on to the wrapped function, whatever they happen to be &mdash; that's what makes a decorator reusable across functions with completely different signatures. <code>*args</code> collects positional arguments into a tuple; <code>**kwargs</code> collects keyword arguments into a dict; <code>func(*args, **kwargs)</code> unpacks them back out when calling the original function.</p>
+
+  <h2><code>functools.wraps</code></h2>
+  <p>One subtlety: after decorating, <code>greet.__name__</code> would normally become <code>"wrapper"</code> instead of <code>"greet"</code>, since <code>greet</code> now <em>is</em> the <code>wrapper</code> function. That breaks introspection and debugging. The fix is <code>functools.wraps</code>, itself a decorator you apply to your <code>wrapper</code> function, which copies over the original function's name, docstring, and other metadata:</p>
+  <pre><code>from functools import wraps
+
+def shout(func):
+    @wraps(func)
+    def wrapper(*args, **kwargs):
+        result = func(*args, **kwargs)
+        return result.upper()
+    return wrapper
+
+@shout
+def greet(name):
+    return f"hello, {name}"
+
+print(greet.__name__)  # "greet" -- not "wrapper", thanks to @wraps</code></pre>
+  <p>Always use <code>@wraps(func)</code> when writing your own decorators &mdash; it costs one line and avoids confusing bugs later.</p>
+
+  <div class="lesson-actions">
+    <button class="btn-complete" data-kind="lesson" data-course="intermediate-python" data-lesson="lesson-5">Mark lesson as read</button>
+  </div>
+
+  <div class="project-box">
+    <h2>Project: <code>@timer</code> and <code>@memoize</code> decorators</h2>
+    <p>You'll build two decorators from scratch and use them together on a deliberately slow function: naive recursive Fibonacci, which recomputes the same values over and over.</p>
+    <pre><code>import time
+from functools import wraps
+
+def timer(func):
+    # TODO: return a wrapper that:
+    #   1. records time.perf_counter() before calling func
+    #   2. calls func(*args, **kwargs) and stores the result
+    #   3. records time.perf_counter() after
+    #   4. prints something like f"{func.__name__} took {elapsed:.6f}s"
+    #   5. returns the result
+    # Don't forget @wraps(func) on your wrapper!
+    pass
+
+
+def memoize(func):
+    cache = {}   # lives here, remembered across calls via closure
+
+    # TODO: return a wrapper that:
+    #   1. builds a cache key from args (a plain tuple of args works,
+    #      since Fibonacci only takes one positional int argument)
+    #   2. if the key is already in `cache`, returns the cached result
+    #      WITHOUT calling func again
+    #   3. otherwise calls func, stores the result in `cache`, and returns it
+    # Don't forget @wraps(func)!
+    pass
+
+
+def _naive_fib(n):
+    if n < 2:
+        return n
+    return _naive_fib(n - 1) + _naive_fib(n - 2)
+
+
+@memoize
+def _memoized_fib(n):
+    if n < 2:
+        return n
+    return _memoized_fib(n - 1) + _memoized_fib(n - 2)
+
+
+@timer
+def slow_fib(n):
+    return _naive_fib(n)
+
+
+@timer
+def fast_fib(n):
+    return _memoized_fib(n)
+
+
+print("Naive fib(28):", slow_fib(28))
+print("Memoized fib(28):", fast_fib(28))
+print("Memoized fib(28) again (should be ~instant, cache hit):", fast_fib(28))</code></pre>
+    <p>Notice the recursion itself lives in a plain helper function (<code>_naive_fib</code> / <code>_memoized_fib</code>), and only the outer call is wrapped with <code>@timer</code>. If you decorated the recursive function directly, <code>@timer</code> would re-print on <em>every</em> recursive call, not just the top-level one &mdash; a classic decorator-on-recursion gotcha worth knowing about. <code>@memoize</code> still goes directly on the recursive helper, since it needs to intercept every recursive call to actually save work.</p>
+    <p>Run it and compare the printed timings: <code>slow_fib</code> should take a noticeably long time, while <code>fast_fib</code> should be dramatically faster, and calling <code>fast_fib(28)</code> a second time should be close to instant since the whole call is served from the cache.</p>
+    <details>
+      <summary>Hint 1</summary>
+      <p>For <code>memoize</code>, since <code>_memoized_fib</code> only ever gets one positional argument, <code>key = args</code> (the tuple <code>args</code> itself, e.g. <code>(28,)</code>) works fine as a dict key. Because <code>@memoize</code> is applied directly to the recursive helper, every recursive call benefits from the cache &mdash; while <code>@timer</code>, applied only to the outer <code>fast_fib</code>/<code>slow_fib</code> functions, prints exactly one line per top-level call.</p>
+    </details>
+    <details>
+      <summary>Hint 2</summary>
+      <p>Expected shape of the output: <code>slow_fib</code>'s printed time will be relatively large (naive fib(28) makes hundreds of thousands of recursive calls). <code>fast_fib</code>'s first call will print a small time (each value computed once, thanks to caching sub-results), and the second identical call should print an extremely small time close to 0, since <code>(28,)</code> is already in the cache and the whole call short-circuits.</p>
+    </details>
+
+    <div class="lesson-actions">
+      <button class="btn-complete" data-kind="project" data-course="intermediate-python" data-lesson="lesson-5">Mark project complete</button>
+    </div>
+  </div>
+
+  <div class="lesson-nav">
+    <a href="lesson-4-iterators-and-generators.html">&larr; Prev: Iterators &amp; Generators</a>
+    <a href="lesson-6-data-formats-and-pathlib.html">Next: Data Formats &amp; pathlib &rarr;</a>
+  </div>
+</main>
+
+<script src="../../js/progress.js"></script>
+<script src="../../js/nav.js"></script>
+<script>renderNav('../../');</script>
+
+</body>
+</html>
